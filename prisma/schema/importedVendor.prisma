@@ -1,0 +1,37 @@
+model ImportedVendor {
+  id                String   @id @default(uuid())
+  companyName       String
+  category          String
+  websiteUrl        String?
+  normalizedWebsite String?
+  phone             String?
+  normalizedPhone   String?
+  emails            String[] @default([])
+  address           String?
+  city              String?
+  state             String?
+  pincode           String?
+  rating            Float?
+  reviewCount       Int?
+  googleMapsUrl     String?
+  googleCid         String?
+  sourceKeyword     String?
+  sourceLocation    String?
+  sourceFingerprint String   @unique
+  sourceRow         Int?
+  validationIssues  String[] @default([])
+  isPublished       Boolean  @default(false)
+  importedByAdminId String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([isPublished, createdAt])
+  @@index([companyName])
+  @@index([category])
+  @@index([city])
+  @@index([state])
+  @@index([googleCid])
+  @@index([normalizedPhone])
+  @@index([normalizedWebsite])
+  @@map("imported_vendors")
+}

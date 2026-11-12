@@ -4300,6 +4300,178 @@
           }
         }
       ]
+    },
+    {
+      "name": "Admin - Imported Vendor Directory",
+      "description": "Import and manage directory-only vendors sourced from CSV files. These records are separate from authenticated vendor accounts and KYC.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{adminAccessToken}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Import Vendor CSV",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "publish",
+                  "value": "false",
+                  "type": "text",
+                  "description": "Set true to publish valid imported records immediately. Omit or keep false for admin review first."
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/imported-vendors/import",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "imported-vendors", "import"]
+            },
+            "description": "Select a CSV file in the file field. Required headers are Company name and Category. The Google Maps export headers are recognized and normalized. Re-importing identical records updates them without unpublishing records already made public."
+          }
+        },
+        {
+          "name": "List Imported Vendors",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const json = pm.response.json();",
+                  "  const items = (json.data && json.data.items) || [];",
+                  "  if (items.length && items[0].id) pm.environment.set('importedVendorId', items[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/imported-vendors?take=20&skip=0",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "imported-vendors"],
+              "query": [
+                { "key": "search", "value": "visa", "disabled": true },
+                { "key": "category", "value": "Visa Agent", "disabled": true },
+                { "key": "city", "value": "New Delhi", "disabled": true },
+                { "key": "state", "value": "Delhi", "disabled": true },
+                { "key": "isPublished", "value": "false", "disabled": true },
+                { "key": "hasIssues", "value": "true", "disabled": true },
+                { "key": "take", "value": "20" },
+                { "key": "skip", "value": "0" }
+              ]
+            },
+            "description": "Returns all imported fields and validation issues for admins. The test script saves the first result as importedVendorId."
+          }
+        },
+        {
+          "name": "Get Imported Vendor Detail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/imported-vendors/{{importedVendorId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "imported-vendors", "{{importedVendorId}}"]
+            },
+            "description": "Returns the complete imported record, including source fields, validation issues and publication state."
+          }
+        },
+        {
+          "name": "Publish Imported Vendor",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isPublished\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/imported-vendors/{{importedVendorId}}/visibility",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "imported-vendors", "{{importedVendorId}}", "visibility"]
+            },
+            "description": "Set isPublished to true to expose this record publicly or false to hide it."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Public - Imported Vendor Directory",
+      "description": "Public directory endpoints for published imported vendors. Authentication, internal import metadata and validation issues are excluded.",
+      "item": [
+        {
+          "name": "List Public Directory Vendors",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const json = pm.response.json();",
+                  "  const items = (json.data && json.data.items) || [];",
+                  "  if (items.length && items[0].id) pm.environment.set('importedVendorId', items[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vendors/directory?take=20&skip=0",
+              "host": ["{{baseUrl}}"],
+              "path": ["vendors", "directory"],
+              "query": [
+                { "key": "search", "value": "visa", "disabled": true },
+                { "key": "category", "value": "Visa Agent", "disabled": true },
+                { "key": "city", "value": "New Delhi", "disabled": true },
+                { "key": "state", "value": "Delhi", "disabled": true },
+                { "key": "take", "value": "20" },
+                { "key": "skip", "value": "0" }
+              ]
+            },
+            "description": "Returns only published directory records and saves the first result as importedVendorId."
+          }
+        },
+        {
+          "name": "Get Public Directory Vendor Detail",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vendors/directory/{{importedVendorId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["vendors", "directory", "{{importedVendorId}}"]
+            },
+            "description": "Returns safe public fields for one published directory vendor. Unpublished records return 404."
+          }
+        }
+      ]
     }
   ]
 }

@@ -7,6 +7,7 @@ import serviceListingsRoutes from './serviceListings.routes.js';
 import jobListingsRoutes from './jobListings.routes.js';
 import jobApplicationsRoutes from './jobApplications.routes.js';
 import blogRoutes from './blogs.routes.js';
+import importedVendorRoutes from './importedVendors.routes.js';
 
 const router = Router();
 
@@ -20,5 +21,6 @@ router.use('/service-listings', serviceListingsRoutes);
 router.use('/job-listings', jobListingsRoutes);
 router.use('/job-applications', jobApplicationsRoutes);
 router.use('/blogs', blogRoutes);
+router.use('/imported-vendors', importedVendorRoutes);
 
 export default router;

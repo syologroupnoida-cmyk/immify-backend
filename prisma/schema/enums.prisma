@@ -91,6 +91,39 @@ enum CreditTransactionType {
   SUBSCRIPTION_CREDIT
 }
 
+enum PaymentProvider {
+  STUB
+  RAZORPAY
+  MANUAL
+}
+
+enum PaymentPurpose {
+  VENDOR_SUBSCRIPTION
+  CREDIT_TOPUP
+}
+
+enum CommerceOrderStatus {
+  CREATED
+  PAYMENT_PENDING
+  PAID
+  FULFILLED
+  PAYMENT_FAILED
+  CANCELLED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum PaymentAttemptStatus {
+  CREATED
+  PENDING
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  CANCELLED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
 enum SubscriptionPlanStatus {
   DRAFT
   ACTIVE

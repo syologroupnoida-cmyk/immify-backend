@@ -1,0 +1,113 @@
+model CommerceOrder {
+  id                   String              @id @default(uuid())
+  orderNumber          String              @unique
+  buyerUserId          String
+  purpose              PaymentPurpose
+  status               CommerceOrderStatus @default(CREATED)
+  subscriptionId       String?             @unique
+  creditPackPurchaseId String?             @unique
+  subtotalInPaise      Int
+  discountInPaise      Int                 @default(0)
+  taxInPaise           Int                 @default(0)
+  totalInPaise         Int
+  currency             String              @default("INR")
+  description          String?
+  metadata             Json                @default("{}")
+  idempotencyKey       String
+  paidAt               DateTime?
+  fulfilledAt          DateTime?
+  failedAt             DateTime?
+  cancelledAt          DateTime?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  buyer              User                @relation(fields: [buyerUserId], references: [id], onDelete: Restrict)
+  subscription       VendorSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  creditPackPurchase CreditPackPurchase? @relation(fields: [creditPackPurchaseId], references: [id], onDelete: Restrict)
+  attempts           PaymentAttempt[]
+
+  @@unique([buyerUserId, purpose, idempotencyKey])
+  @@index([buyerUserId, status, createdAt])
+  @@index([purpose, status])
+  @@map("commerce_orders")
+}
+
+model PaymentAttempt {
+  id                String               @id @default(uuid())
+  orderId           String
+  provider          PaymentProvider
+  status            PaymentAttemptStatus @default(CREATED)
+  amountInPaise     Int
+  currency          String               @default("INR")
+  providerOrderId   String?              @unique
+  providerPaymentId String?              @unique
+  providerSignature String?
+  failureCode       String?
+  failureMessage    String?
+  providerResponse  Json?
+  paidAt            DateTime?
+  failedAt          DateTime?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  order CommerceOrder @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, status])
+  @@map("payment_attempts")
+}
+
+model PaymentWebhookEvent {
+  id              String          @id @default(uuid())
+  provider        PaymentProvider
+  providerEventId String
+  eventType       String
+  signature       String?
+  payload         Json
+  processedAt     DateTime?
+  errorMessage    String?
+  createdAt       DateTime        @default(now())
+
+  @@unique([provider, providerEventId])
+  @@index([processedAt, createdAt])
+  @@map("payment_webhook_events")
+}
+
+model CreditPack {
+  id           String   @id @default(uuid())
+  name         String
+  slug         String   @unique
+  description  String?
+  credits      Int
+  priceInPaise Int
+  currency     String   @default("INR")
+  isActive     Boolean  @default(true)
+  displayOrder Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  purchases CreditPackPurchase[]
+
+  @@index([isActive, displayOrder])
+  @@map("credit_packs")
+}
+
+model CreditPackPurchase {
+  id                   String    @id @default(uuid())
+  vendorUserId         String
+  creditPackId         String
+  packNameSnapshot     String
+  creditsSnapshot      Int
+  priceInPaiseSnapshot Int
+  currencySnapshot     String
+  fulfilledAt          DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  vendor            VendorProfile            @relation(fields: [vendorUserId], references: [userId], onDelete: Restrict)
+  creditPack        CreditPack               @relation(fields: [creditPackId], references: [id], onDelete: Restrict)
+  commerceOrder     CommerceOrder?
+  creditTransaction VendorCreditTransaction?
+
+  @@index([vendorUserId, createdAt])
+  @@map("credit_pack_purchases")
+}

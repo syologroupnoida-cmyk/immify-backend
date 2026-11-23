@@ -68,20 +68,22 @@ model LeadPurchase {
 }
 
 model VendorCreditTransaction {
-  id             String                @id @default(uuid())
-  vendorUserId   String
-  leadPurchaseId String?               @unique
-  subscriptionId String?               @unique
-  type           CreditTransactionType
-  amount         Int
-  balanceAfter   Int
-  description    String?
-  metadata       Json?
-  createdAt      DateTime              @default(now())
+  id                   String                @id @default(uuid())
+  vendorUserId         String
+  leadPurchaseId       String?               @unique
+  subscriptionId       String?               @unique
+  creditPackPurchaseId String?               @unique
+  type                 CreditTransactionType
+  amount               Int
+  balanceAfter         Int
+  description          String?
+  metadata             Json?
+  createdAt            DateTime              @default(now())
 
-  vendor       VendorProfile       @relation(fields: [vendorUserId], references: [userId], onDelete: Restrict)
-  leadPurchase LeadPurchase?       @relation(fields: [leadPurchaseId], references: [id], onDelete: Restrict)
-  subscription VendorSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  vendor             VendorProfile       @relation(fields: [vendorUserId], references: [userId], onDelete: Restrict)
+  leadPurchase       LeadPurchase?       @relation(fields: [leadPurchaseId], references: [id], onDelete: Restrict)
+  subscription       VendorSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  creditPackPurchase CreditPackPurchase? @relation(fields: [creditPackPurchaseId], references: [id], onDelete: Restrict)
 
   @@index([vendorUserId, createdAt])
   @@map("vendor_credit_transactions")

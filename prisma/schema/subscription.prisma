@@ -78,6 +78,7 @@ model VendorSubscription {
   payments          SubscriptionPayment[]
   creditTransaction VendorCreditTransaction?
   jobListings       JobListing[]
+  commerceOrder     CommerceOrder?
 
   @@index([vendorUserId, status, expiresAt])
   @@index([planId, status])

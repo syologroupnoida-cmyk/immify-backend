@@ -1,5 +1,6 @@
 import { ApiError } from '../../utils/ApiError.js';
 import * as repo from '../../repositories/subscription.repository.js';
+import * as paymentService from '../payment/index.js';
 
 const slugify = (value) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 const unique = (values) => [...new Set(values)];
@@ -96,35 +97,7 @@ export const deactivatePlan = (id) => repo.setPlanStatus(id, 'INACTIVE');
 export const archivePlan = (id) => repo.setPlanStatus(id, 'ARCHIVED', { archivedAt: new Date() });
 
 export const checkout = async ({ vendorUserId, payload }) => {
-  const eligibility = await repo.findVendorEligibility(vendorUserId);
-  if (!eligibility?.user.isActive || eligibility.kycStatus !== 'APPROVED') {
-    throw ApiError.forbidden('An active, KYC-approved vendor account is required to purchase a subscription.');
-  }
-  const plan = await getPublicPlan(payload.planId);
-  const currentSubscription = await repo.getActiveSubscription(vendorUserId);
-  if (currentSubscription?.planId === plan.id) {
-    throw ApiError.conflict('This is already your current active subscription plan.', {
-      code: 'PLAN_ALREADY_ACTIVE',
-      subscriptionId: currentSubscription.id,
-    });
-  }
-  const pendingSubscription = await repo.checkout({ vendorUserId, plan, autoRenew: payload.autoRenew });
-
-  // Temporary purchase flow until the payment gateway is integrated. Checkout
-  // immediately marks the generated payment as paid and activates the plan.
-  const result = await repo.confirmPayment({
-    subscriptionId: pendingSubscription.id,
-    providerPaymentId: `CHECKOUT-${pendingSubscription.id}`,
-    provider: 'CHECKOUT_BYPASS',
-  });
-  if (result.invalid) throw ApiError.conflict('The subscription checkout could not be activated.');
-
-  return {
-    subscription: result.subscription,
-    paymentRequired: false,
-    paymentProvider: 'CHECKOUT_BYPASS',
-    message: 'Subscription purchased and activated successfully.',
-  };
+  return paymentService.checkoutSubscription({ vendorUserId, payload });
 };
 export const listMySubscriptions = (vendorUserId) => repo.listVendorSubscriptions(vendorUserId);
 export const getMySubscription = async ({ vendorUserId, id }) => {
@@ -174,6 +147,13 @@ export const getAdminSubscription = async (id) => {
   return subscription;
 };
 export const confirmPayment = async ({ subscriptionId, payload }) => {
+  const commerceResult = await paymentService.confirmManualSubscriptionPayment({
+    subscriptionId, providerPaymentId: payload.providerPaymentId,
+  });
+  if (commerceResult) {
+    if (commerceResult.mismatch || commerceResult.invalidReference) throw ApiError.conflict('The payment could not be applied to this subscription.');
+    return getAdminSubscription(subscriptionId);
+  }
   const result = await repo.confirmPayment({ subscriptionId, ...payload });
   if (result.invalid) throw ApiError.conflict('Only a pending subscription with a payment can be activated.');
   return result.subscription;

@@ -23,6 +23,7 @@ model User {
   createdLeads        Lead[]           @relation("LeadClient")
   reviewedLeads       Lead[]           @relation("LeadReviewer")
   reviewedJobListings JobListing[]     @relation("JobListingReviewer")
+  commerceOrders      CommerceOrder[]
 
   @@index([role])
   @@map("users")

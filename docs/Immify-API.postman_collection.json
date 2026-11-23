@@ -2756,8 +2756,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "if (pm.response.code < 300) {",
-                  "  const data=pm.response.json().data; const value=data && data.subscription && data.subscription.id;",
-                  "  if (value) pm.environment.set('vendorSubscriptionId', value);",
+                  "  const data=pm.response.json().data || {}; const order=data.order || {};",
+                  "  if (order.id) pm.environment.set('paymentOrderId', order.id);",
+                  "  if (order.latestAttempt && order.latestAttempt.providerOrderId) pm.environment.set('providerOrderId', order.latestAttempt.providerOrderId);",
                   "}"
                 ]
               }
@@ -2773,7 +2774,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"planId\": \"{{subscriptionPlanId}}\",\n  \"autoRenew\": false\n}"
+              "raw": "{\n  \"planId\": \"{{subscriptionPlanId}}\",\n  \"autoRenew\": false,\n  \"idempotencyKey\": \"subscription-demo-001\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/vendor/subscriptions/checkout",
@@ -2786,7 +2787,7 @@
                 "checkout"
               ]
             },
-            "description": "Temporary pre-gateway flow: checkout immediately completes the vendor purchase and returns an ACTIVE subscription with paymentRequired false."
+            "description": "Creates a pending commerce order and provider checkout. Payment verification or a signed webhook activates the subscription. Reuse the idempotency key to safely repeat the request."
           }
         },
         {
@@ -4469,6 +4470,87 @@
               "path": ["vendors", "directory", "{{importedVendorId}}"]
             },
             "description": "Returns safe public fields for one published directory vendor. Unpublished records return 404."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payments & Credit Packs",
+      "description": "Reusable payment APIs. STUB mode accepts signature STUB_OK; Razorpay mode requires genuine checkout/webhook signatures.",
+      "item": [
+        {
+          "name": "Super Admin - List Credit Packs",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/super-admin/credit-packs", "host": ["{{baseUrl}}"], "path": ["super-admin", "credit-packs"] } }
+        },
+        {
+          "name": "Super Admin - Create Credit Pack",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code < 300) { const data=pm.response.json().data; if (data && data.id) pm.environment.set('creditPackId', data.id); }"] } }],
+          "request": {
+            "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Starter 100 Credits\",\n  \"description\": \"One-time vendor credit top-up\",\n  \"credits\": 100,\n  \"priceInPaise\": 99900,\n  \"currency\": \"INR\",\n  \"isActive\": true,\n  \"displayOrder\": 1\n}" },
+            "url": { "raw": "{{baseUrl}}/super-admin/credit-packs", "host": ["{{baseUrl}}"], "path": ["super-admin", "credit-packs"] }
+          }
+        },
+        {
+          "name": "Super Admin - Update Credit Pack",
+          "request": {
+            "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"priceInPaise\": 89900,\n  \"isActive\": true\n}" },
+            "url": { "raw": "{{baseUrl}}/super-admin/credit-packs/{{creditPackId}}", "host": ["{{baseUrl}}"], "path": ["super-admin", "credit-packs", "{{creditPackId}}"] }
+          }
+        },
+        {
+          "name": "Super Admin - Get Credit Pack",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/super-admin/credit-packs/{{creditPackId}}", "host": ["{{baseUrl}}"], "path": ["super-admin", "credit-packs", "{{creditPackId}}"] } }
+        },
+        {
+          "name": "Super Admin - Deactivate Credit Pack",
+          "request": { "method": "DELETE", "header": [], "url": { "raw": "{{baseUrl}}/super-admin/credit-packs/{{creditPackId}}", "host": ["{{baseUrl}}"], "path": ["super-admin", "credit-packs", "{{creditPackId}}"] } },
+          "description": "Soft-deactivates the pack so historical purchases remain intact."
+        },
+        {
+          "name": "Vendor - List Active Credit Packs",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/vendor/credits/packs", "host": ["{{baseUrl}}"], "path": ["vendor", "credits", "packs"] } }
+        },
+        {
+          "name": "Vendor - Checkout Credit Pack",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code < 300) { const data=pm.response.json().data || {}; const order=data.order || {}; if (order.id) pm.environment.set('paymentOrderId', order.id); if (order.latestAttempt && order.latestAttempt.providerOrderId) pm.environment.set('providerOrderId', order.latestAttempt.providerOrderId); }"] } }],
+          "request": {
+            "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"creditPackId\": \"{{creditPackId}}\",\n  \"idempotencyKey\": \"credit-topup-demo-001\"\n}" },
+            "url": { "raw": "{{baseUrl}}/vendor/credits/checkout", "host": ["{{baseUrl}}"], "path": ["vendor", "credits", "checkout"] }
+          }
+        },
+        {
+          "name": "List My Payment Orders",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/payments/orders", "host": ["{{baseUrl}}"], "path": ["payments", "orders"] } }
+        },
+        {
+          "name": "Get My Payment Order",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/payments/orders/{{paymentOrderId}}", "host": ["{{baseUrl}}"], "path": ["payments", "orders", "{{paymentOrderId}}"] } }
+        },
+        {
+          "name": "Retry Payment Order",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code < 300) { const data=pm.response.json().data || {}; const attempt=data.order && data.order.latestAttempt; if (attempt && attempt.providerOrderId) pm.environment.set('providerOrderId', attempt.providerOrderId); }"] } }],
+          "request": { "method": "POST", "header": [], "url": { "raw": "{{baseUrl}}/payments/orders/{{paymentOrderId}}/retry", "host": ["{{baseUrl}}"], "path": ["payments", "orders", "{{paymentOrderId}}", "retry"] } }
+        },
+        {
+          "name": "Verify Checkout (STUB)",
+          "request": {
+            "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"providerPaymentId\": \"pay_stub_{{$timestamp}}\",\n  \"signature\": \"STUB_OK\"\n}" },
+            "url": { "raw": "{{baseUrl}}/payments/orders/{{paymentOrderId}}/verify", "host": ["{{baseUrl}}"], "path": ["payments", "orders", "{{paymentOrderId}}", "verify"] },
+            "description": "Local STUB only. In Razorpay mode send razorpay_payment_id and razorpay_signature values returned by Checkout."
+          }
+        },
+        {
+          "name": "Razorpay Webhook",
+          "request": {
+            "auth": { "type": "noauth" }, "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "x-razorpay-signature", "value": "{{webhookSignature}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"id\": \"evt_demo_001\",\n  \"event\": \"payment.captured\",\n  \"payload\": {\n    \"payment\": {\n      \"entity\": {\n        \"id\": \"pay_demo\",\n        \"order_id\": \"{{providerOrderId}}\",\n        \"status\": \"captured\"\n      }\n    }\n  }\n}" },
+            "url": { "raw": "{{baseUrl}}/payments/webhooks/razorpay", "host": ["{{baseUrl}}"], "path": ["payments", "webhooks", "razorpay"] },
+            "description": "Configure this URL in Razorpay. The signature is calculated over the exact raw request body; manually editing the body invalidates it."
           }
         }
       ]

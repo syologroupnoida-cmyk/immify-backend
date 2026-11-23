@@ -127,6 +127,13 @@ const envSchema = z
     SUREPASS_DIGILOCKER_FETCH_PATH: z
       .string()
       .default("/digilocker/download-aadhaar"),
+
+    // ---- Payments ----
+    PAYMENT_PROVIDER: z.enum(["STUB", "RAZORPAY"]).default("STUB"),
+    PAYMENT_WEBHOOK_SECRET: z.string().min(8).optional(),
+    RAZORPAY_KEY_ID: z.string().min(3).optional(),
+    RAZORPAY_KEY_SECRET: z.string().min(8).optional(),
+    RAZORPAY_BASE_URL: z.string().url().default("https://api.razorpay.com/v1"),
   })
   .refine((data) => data.JWT_ACCESS_SECRET !== data.JWT_REFRESH_SECRET, {
     message:
@@ -140,6 +147,13 @@ const envSchema = z
   .refine((data) => data.JWT_RESET_SECRET !== data.JWT_REFRESH_SECRET, {
     message: "JWT_RESET_SECRET must differ from JWT_REFRESH_SECRET",
     path: ["JWT_RESET_SECRET"],
+  })
+  .superRefine((data, ctx) => {
+    if (data.PAYMENT_PROVIDER === "RAZORPAY") {
+      for (const key of ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "PAYMENT_WEBHOOK_SECRET"]) {
+        if (!data[key]) ctx.addIssue({ code: "custom", path: [key], message: `${key} is required when PAYMENT_PROVIDER=RAZORPAY` });
+      }
+    }
   });
 
 const parsed = envSchema.safeParse(process.env);

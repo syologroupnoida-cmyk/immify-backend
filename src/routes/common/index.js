@@ -9,6 +9,7 @@ import serviceCategoryRoutes from './serviceCategories.routes.js';
 import jobListingRoutes from './jobListings.routes.js';
 import blogRoutes from './blogs.routes.js';
 import publicVendorRoutes from './vendors.routes.js';
+import paymentRoutes from './payments.routes.js';
 
 const router = Router();
 
@@ -22,5 +23,6 @@ router.use('/service-categories', serviceCategoryRoutes);
 router.use('/job-listings', jobListingRoutes);
 router.use('/blogs', blogRoutes);
 router.use('/vendors', publicVendorRoutes);
+router.use('/payments', paymentRoutes);
 
 export default router;

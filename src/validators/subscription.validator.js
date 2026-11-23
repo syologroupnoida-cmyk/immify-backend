@@ -46,6 +46,7 @@ export const updateSubscriptionPlanSchema = z.object({
 export const checkoutSubscriptionSchema = z.object({
   planId: id,
   autoRenew: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(1).max(200).optional(),
 }).strict();
 
 export const confirmSubscriptionPaymentSchema = z.object({

@@ -5,6 +5,7 @@ import vendorsRoutes from './vendors.routes.js';
 import serviceCategoriesRoutes from './serviceCategories.routes.js';
 import servicesRoutes from './services.routes.js';
 import subscriptionPlansRoutes from './subscriptionPlans.routes.js';
+import creditPacksRoutes from './creditPacks.routes.js';
 
 const router = Router();
 
@@ -16,5 +17,6 @@ router.use('/vendors', vendorsRoutes);
 router.use('/service-categories', serviceCategoriesRoutes);
 router.use('/services', servicesRoutes);
 router.use('/subscription-plans', subscriptionPlansRoutes);
+router.use('/credit-packs', creditPacksRoutes);
 
 export default router;

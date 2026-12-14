@@ -2,6 +2,7 @@ import { Router } from 'express';
 import * as authController from '../../controllers/auth.controller.js';
 import { validateRequest } from '../../middlewares/validation.middleware.js';
 import { authenticateUser } from '../../middlewares/auth.middleware.js';
+import { createRateLimit } from '../../middlewares/rateLimit.middleware.js';
 import {
   registerSchema,
   loginSchema,
@@ -9,6 +10,12 @@ import {
   logoutSchema,
   verifyEmailSchema,
   resendOtpSchema,
+  verifyPhoneSchema,
+  resendPhoneOtpSchema,
+  sendRegistrationEmailOtpSchema,
+  verifyRegistrationEmailOtpSchema,
+  sendRegistrationPhoneOtpSchema,
+  verifyRegistrationPhoneOtpSchema,
   forgotPasswordSchema,
   verifyResetOtpSchema,
   resetPasswordSchema,
@@ -18,6 +25,63 @@ import {
 } from '../../validators/auth.validator.js';
 
 const router = Router();
+
+const phoneOtpVerifyLimit = createRateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  getKey: (req) => `${req.ip}:${req.body.phone ?? ''}`,
+  message: 'Too many mobile OTP verification attempts. Please try again later.',
+  code: 'PHONE_OTP_RATE_LIMITED',
+});
+
+const phoneOtpResendLimit = createRateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  getKey: (req) => `${req.ip}:${req.body.phone ?? ''}`,
+  message: 'Too many mobile OTP requests. Please try again later.',
+  code: 'PHONE_OTP_RESEND_RATE_LIMITED',
+});
+
+const registrationOtpSendLimit = createRateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  getKey: (req) => `${req.ip}:${req.body.email ?? req.body.phone ?? ''}`,
+  message: 'Too many registration OTP requests. Please try again later.',
+  code: 'REGISTRATION_OTP_RATE_LIMITED',
+});
+
+const registrationOtpVerifyLimit = createRateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  getKey: (req) => `${req.ip}:${req.body.email ?? req.body.phone ?? ''}`,
+  message: 'Too many registration OTP attempts. Please try again later.',
+  code: 'REGISTRATION_OTP_VERIFY_RATE_LIMITED',
+});
+
+router.post(
+  '/registration/email/send-otp',
+  validateRequest(sendRegistrationEmailOtpSchema),
+  registrationOtpSendLimit,
+  authController.sendRegistrationEmailOtp,
+);
+router.post(
+  '/registration/email/verify-otp',
+  validateRequest(verifyRegistrationEmailOtpSchema),
+  registrationOtpVerifyLimit,
+  authController.verifyRegistrationEmailOtp,
+);
+router.post(
+  '/registration/phone/send-otp',
+  validateRequest(sendRegistrationPhoneOtpSchema),
+  registrationOtpSendLimit,
+  authController.sendRegistrationPhoneOtp,
+);
+router.post(
+  '/registration/phone/verify-otp',
+  validateRequest(verifyRegistrationPhoneOtpSchema),
+  registrationOtpVerifyLimit,
+  authController.verifyRegistrationPhoneOtp,
+);
 
 router.post('/register', validateRequest(registerSchema), authController.register);
 router.post('/login', validateRequest(loginSchema), authController.login);
@@ -31,6 +95,8 @@ router.post('/logout', validateRequest(logoutSchema), authController.logout);
 
 router.post('/verify-email', validateRequest(verifyEmailSchema), authController.verifyEmail);
 router.post('/resend-otp', validateRequest(resendOtpSchema), authController.resendOtp);
+router.post('/verify-phone', validateRequest(verifyPhoneSchema), phoneOtpVerifyLimit, authController.verifyPhone);
+router.post('/resend-phone-otp', validateRequest(resendPhoneOtpSchema), phoneOtpResendLimit, authController.resendPhoneOtp);
 
 // Password reset is a 3-step wizard:
 //   1. /password/forgot      → send OTP

@@ -55,6 +55,14 @@ export const loginUser = async ({ email, password }) => {
     );
   }
 
+  if (user.phone && !user.phoneVerifiedAt) {
+    throw new ApiError(
+      403,
+      'Mobile number not verified. Verify the code sent during registration or request a new one.',
+      { code: 'PHONE_NOT_VERIFIED', phone: user.phone },
+    );
+  }
+
   // Vendors need vendorType + KYC status BEFORE issuing tokens — vendorType
   // gets embedded in the JWT so middleware can gate routes without a DB hit.
   const vendorProfile =

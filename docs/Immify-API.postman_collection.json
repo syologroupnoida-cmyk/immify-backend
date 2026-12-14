@@ -46,7 +46,93 @@
       "name": "Auth",
       "item": [
         {
-          "name": "Register (Client)",
+          "name": "Registration - Client - Send Email OTP (1/5)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{clientEmail}}\",\n  \"firstName\": \"Test\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/registration/email/send-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "registration", "email", "send-otp"]
+            }
+          }
+        },
+        {
+          "name": "Registration - Client - Verify Email OTP (2/5)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "if (pm.response.code < 300) {",
+                "  const token = pm.response.json().data?.verificationToken;",
+                "  if (token) pm.environment.set('clientEmailVerificationToken', token);",
+                "}"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{clientEmail}}\",\n  \"otp\": \"{{clientEmailOtp}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/registration/email/verify-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "registration", "email", "verify-otp"]
+            }
+          }
+        },
+        {
+          "name": "Registration - Client - Send Phone OTP (3/5)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"{{clientPhone}}\"\n}" },
+            "url": {
+              "raw": "{{baseUrl}}/auth/registration/phone/send-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "registration", "phone", "send-otp"]
+            }
+          }
+        },
+        {
+          "name": "Registration - Client - Verify Phone OTP (4/5)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "if (pm.response.code < 300) {",
+                "  const token = pm.response.json().data?.verificationToken;",
+                "  if (token) pm.environment.set('clientPhoneVerificationToken', token);",
+                "}"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"{{clientPhone}}\",\n  \"otp\": \"{{clientPhoneOtp}}\"\n}" },
+            "url": {
+              "raw": "{{baseUrl}}/auth/registration/phone/verify-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "registration", "phone", "verify-otp"]
+            }
+          }
+        },
+        {
+          "name": "Registration - Client - Register (5/5)",
           "event": [
             {
               "listen": "test",
@@ -75,7 +161,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"Client\",\n  \"email\": \"{{clientEmail}}\",\n  \"phone\": \"9812345601\",\n  \"password\": \"Passw0rd123\",\n  \"role\": \"CLIENT\"\n}"
+              "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"Client\",\n  \"email\": \"{{clientEmail}}\",\n  \"phone\": \"{{clientPhone}}\",\n  \"password\": \"Passw0rd123\",\n  \"role\": \"CLIENT\",\n  \"emailVerificationToken\": \"{{clientEmailVerificationToken}}\",\n  \"phoneVerificationToken\": \"{{clientPhoneVerificationToken}}\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/auth/register",
@@ -90,7 +176,87 @@
           }
         },
         {
-          "name": "Register (Vendor)",
+          "name": "Registration - Vendor - Send Email OTP (1/5)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{vendorEmail}}\",\n  \"firstName\": \"Test\"\n}" },
+            "url": {
+              "raw": "{{baseUrl}}/auth/registration/email/send-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "registration", "email", "send-otp"]
+            }
+          }
+        },
+        {
+          "name": "Registration - Vendor - Verify Email OTP (2/5)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "if (pm.response.code < 300) {",
+                "  const token = pm.response.json().data?.verificationToken;",
+                "  if (token) pm.environment.set('vendorEmailVerificationToken', token);",
+                "}"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{vendorEmail}}\",\n  \"otp\": \"{{vendorEmailOtp}}\"\n}" },
+            "url": {
+              "raw": "{{baseUrl}}/auth/registration/email/verify-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "registration", "email", "verify-otp"]
+            }
+          }
+        },
+        {
+          "name": "Registration - Vendor - Send Phone OTP (3/5)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"{{vendorPhone}}\"\n}" },
+            "url": {
+              "raw": "{{baseUrl}}/auth/registration/phone/send-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "registration", "phone", "send-otp"]
+            }
+          }
+        },
+        {
+          "name": "Registration - Vendor - Verify Phone OTP (4/5)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "if (pm.response.code < 300) {",
+                "  const token = pm.response.json().data?.verificationToken;",
+                "  if (token) pm.environment.set('vendorPhoneVerificationToken', token);",
+                "}"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"{{vendorPhone}}\",\n  \"otp\": \"{{vendorPhoneOtp}}\"\n}" },
+            "url": {
+              "raw": "{{baseUrl}}/auth/registration/phone/verify-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "registration", "phone", "verify-otp"]
+            }
+          }
+        },
+        {
+          "name": "Registration - Vendor - Register (5/5)",
           "event": [
             {
               "listen": "test",
@@ -120,7 +286,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"Vendor\",\n  \"email\": \"{{vendorEmail}}\",\n  \"phone\": \"9812345602\",\n  \"password\": \"Passw0rd123\",\n  \"role\": \"VENDOR\",\n  \"vendorType\": \"CONSULTANCY\"\n}"
+              "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"Vendor\",\n  \"email\": \"{{vendorEmail}}\",\n  \"phone\": \"{{vendorPhone}}\",\n  \"password\": \"Passw0rd123\",\n  \"role\": \"VENDOR\",\n  \"vendorType\": \"CONSULTANCY\",\n  \"emailVerificationToken\": \"{{vendorEmailVerificationToken}}\",\n  \"phoneVerificationToken\": \"{{vendorPhoneVerificationToken}}\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/auth/register",
@@ -350,7 +516,7 @@
           }
         },
         {
-          "name": "Verify Email",
+          "name": "Existing Account - Verify Email",
           "request": {
             "auth": {
               "type": "noauth"
@@ -379,7 +545,7 @@
           }
         },
         {
-          "name": "Resend OTP",
+          "name": "Existing Account - Resend Email OTP",
           "request": {
             "auth": {
               "type": "noauth"
@@ -4551,6 +4717,90 @@
             "body": { "mode": "raw", "raw": "{\n  \"id\": \"evt_demo_001\",\n  \"event\": \"payment.captured\",\n  \"payload\": {\n    \"payment\": {\n      \"entity\": {\n        \"id\": \"pay_demo\",\n        \"order_id\": \"{{providerOrderId}}\",\n        \"status\": \"captured\"\n      }\n    }\n  }\n}" },
             "url": { "raw": "{{baseUrl}}/payments/webhooks/razorpay", "host": ["{{baseUrl}}"], "path": ["payments", "webhooks", "razorpay"] },
             "description": "Configure this URL in Razorpay. The signature is calculated over the exact raw request body; manually editing the body invalidates it."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "description": "Database-backed in-app notifications. Use Login first so accessToken is populated.",
+      "item": [
+        {
+          "name": "List My Notifications",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "if (pm.response.code < 300) {",
+                "  const items = pm.response.json().data?.items || [];",
+                "  if (items[0]?.id) pm.environment.set('notificationId', items[0].id);",
+                "}"
+              ]
+            }
+          }],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications?take=20&skip=0",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications"],
+              "query": [
+                { "key": "take", "value": "20" },
+                { "key": "skip", "value": "0" },
+                { "key": "unreadOnly", "value": "true", "disabled": true },
+                { "key": "type", "value": "KYC_APPROVED", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Unread Count",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/unread-count",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", "unread-count"]
+            }
+          }
+        },
+        {
+          "name": "Mark Notification Read",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/{{notificationId}}/read",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", "{{notificationId}}", "read"]
+            }
+          }
+        },
+        {
+          "name": "Mark All Notifications Read",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/read-all",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", "read-all"]
+            }
+          }
+        },
+        {
+          "name": "Delete Notification",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/{{notificationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifications", "{{notificationId}}"]
+            }
           }
         }
       ]

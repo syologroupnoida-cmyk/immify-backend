@@ -14,7 +14,11 @@ import {
 
 export const register = asyncHandler(async (req, res) => {
   const { firstName, lastName, email, phone, password, role, vendorType } = req.body;
-  const args = { firstName, lastName, email, phone, password };
+  const { emailVerificationToken, phoneVerificationToken } = req.body;
+  const args = {
+    firstName, lastName, email, phone, password,
+    emailVerificationToken, phoneVerificationToken,
+  };
 
   const result =
     role === 'VENDOR'
@@ -23,9 +27,29 @@ export const register = asyncHandler(async (req, res) => {
 
   return sendSuccess(res, {
     statusCode: 201,
-    message: 'Account registered. Please verify your email to continue.',
+    message: 'Account registered successfully. Email and mobile number are verified.',
     data: result,
   });
+});
+
+export const sendRegistrationEmailOtp = asyncHandler(async (req, res) => {
+  const result = await authService.sendRegistrationEmailOtp(req.body);
+  return sendSuccess(res, { message: 'Email verification code sent.', data: result });
+});
+
+export const verifyRegistrationEmailOtp = asyncHandler(async (req, res) => {
+  const result = await authService.verifyRegistrationEmailOtp(req.body);
+  return sendSuccess(res, { message: 'Email verified for registration.', data: result });
+});
+
+export const sendRegistrationPhoneOtp = asyncHandler(async (req, res) => {
+  const result = await authService.sendRegistrationPhoneOtp(req.body);
+  return sendSuccess(res, { message: 'Mobile verification code sent.', data: result });
+});
+
+export const verifyRegistrationPhoneOtp = asyncHandler(async (req, res) => {
+  const result = await authService.verifyRegistrationPhoneOtp(req.body);
+  return sendSuccess(res, { message: 'Mobile number verified for registration.', data: result });
 });
 
 export const login = asyncHandler(async (req, res) => {
@@ -111,7 +135,7 @@ export const verifyEmail = asyncHandler(async (req, res) => {
     statusCode: 200,
     message: result.alreadyVerified
       ? 'Email is already verified.'
-      : 'Email verified successfully. Please log in to continue.',
+      : 'Email verified successfully. Please complete mobile verification before login.',
     data: result,
   });
 });
@@ -122,6 +146,24 @@ export const resendOtp = asyncHandler(async (req, res) => {
 
   return sendSuccess(res, {
     statusCode: 200,
+    message: result.message,
+    data: { otp: result.otp },
+  });
+});
+
+export const verifyPhone = asyncHandler(async (req, res) => {
+  const result = await authService.verifyPhoneWithOtp(req.body);
+  return sendSuccess(res, {
+    message: result.alreadyVerified
+      ? 'Mobile number is already verified.'
+      : 'Mobile number verified successfully.',
+    data: result,
+  });
+});
+
+export const resendPhoneOtp = asyncHandler(async (req, res) => {
+  const result = await authService.resendPhoneVerificationOtp(req.body);
+  return sendSuccess(res, {
     message: result.message,
     data: { otp: result.otp },
   });

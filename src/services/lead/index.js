@@ -1,6 +1,7 @@
 import { ApiError } from '../../utils/ApiError.js';
 import * as leadRepo from '../../repositories/lead.repository.js';
 import { getLeadFormConfig } from './formConfig.js';
+import { notifySafely } from '../notification/index.js';
 
 const getSelectedService = async (categoryId, serviceId) => {
   const service = await leadRepo.findActiveService(serviceId, categoryId);
@@ -94,6 +95,16 @@ export const purchaseLead = async ({ leadId, vendorUserId }) => {
   if (result.unavailable) throw ApiError.notFound('Lead is unavailable or does not match your offerings.');
   if (result.insufficientCredits) throw ApiError.badRequest('Insufficient credits.', { code: 'INSUFFICIENT_CREDITS' });
   const lead = await leadRepo.findPurchasedLead(leadId, vendorUserId);
+  if (!result.alreadyPurchased) {
+    await notifySafely({
+      userId: vendorUserId,
+      type: 'LEAD_ASSIGNED',
+      title: 'Lead unlocked',
+      message: 'You successfully unlocked a new lead.',
+      actionUrl: `/vendor/leads/purchased/${leadId}`,
+      metadata: { leadId, purchaseId: result.purchaseId, creditsSpent: result.creditsSpent },
+    });
+  }
   return { ...result, lead: { ...lead, isUnlocked: true } };
 };
 

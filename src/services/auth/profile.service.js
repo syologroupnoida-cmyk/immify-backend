@@ -23,6 +23,8 @@ export const updateProfile = async ({ userId, data }) => {
         code: 'PHONE_ALREADY_TAKEN',
       });
     }
+    const current = await userRepo.findUserById(userId);
+    if (current?.phone === data.phone) delete data.phone;
   }
 
   const updated = await userRepo.updateUserProfile(userId, data);
@@ -32,7 +34,10 @@ export const updateProfile = async ({ userId, data }) => {
   const vendorProfile =
     updated.role === 'VENDOR' ? await kycRepo.findVendorKycStatus(userId) : null;
 
-  return { user: sanitizeUser(updated, { vendorProfile }) };
+  return {
+    user: sanitizeUser(updated, { vendorProfile }),
+    phoneVerificationRequired: data.phone !== undefined,
+  };
 };
 
 // -----------------------------------------------------------------------------

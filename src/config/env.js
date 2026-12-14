@@ -77,6 +77,18 @@ const envSchema = z
       .int()
       .nonnegative()
       .default(60),
+    REGISTRATION_VERIFICATION_TOKEN_TTL_MINUTES: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(30),
+
+    // ---- MSG91 mobile OTP ----
+    MSG91_AUTH_KEY: z.string().min(10).optional(),
+    MSG91_TEMPLATE_ID: z.string().min(5).optional(),
+    MSG91_BASE_URL: z.string().url().default("https://control.msg91.com/api/v5"),
+    MSG91_COUNTRY_CODE: z.string().regex(/^\d{1,4}$/).default("91"),
+    MSG91_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
 
     // ---- Google OAuth ----
     GOOGLE_CLIENT_ID: z
@@ -153,6 +165,14 @@ const envSchema = z
       for (const key of ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "PAYMENT_WEBHOOK_SECRET"]) {
         if (!data[key]) ctx.addIssue({ code: "custom", path: [key], message: `${key} is required when PAYMENT_PROVIDER=RAZORPAY` });
       }
+    }
+    if (data.NODE_ENV === "production") {
+      for (const key of ["MSG91_AUTH_KEY", "MSG91_TEMPLATE_ID"]) {
+        if (!data[key]) ctx.addIssue({ code: "custom", path: [key], message: `${key} is required in production` });
+      }
+    }
+    if (data.MSG91_AUTH_KEY && data.OTP_LENGTH > 9) {
+      ctx.addIssue({ code: "custom", path: ["OTP_LENGTH"], message: "MSG91 supports OTP_LENGTH up to 9 digits" });
     }
   });
 

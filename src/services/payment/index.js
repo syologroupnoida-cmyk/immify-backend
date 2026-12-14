@@ -4,10 +4,37 @@ import { ApiError } from '../../utils/ApiError.js';
 import * as subscriptionRepo from '../../repositories/subscription.repository.js';
 import * as repo from '../../repositories/payment.repository.js';
 import { getPaymentProvider } from './providers/index.js';
+import { notifySafely } from '../notification/index.js';
 
 const slugify = (value) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 const orderNumber = () => `IMM-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 const idempotency = (key) => key || crypto.randomUUID();
+
+const notifyPaymentSucceeded = (result) => {
+  if (!result?.fulfilled || !result.buyerUserId) return Promise.resolve(null);
+  return notifySafely({
+    userId: result.buyerUserId,
+    type: 'PAYMENT_STATUS_CHANGED',
+    title: 'Payment successful',
+    message: result.purpose === 'VENDOR_SUBSCRIPTION'
+      ? 'Your payment was successful and your subscription is active.'
+      : 'Your payment was successful and credits were added to your wallet.',
+    actionUrl: `/vendor/payments/${result.orderId}`,
+    metadata: { orderId: result.orderId, orderNumber: result.orderNumber, status: result.status },
+  });
+};
+
+const notifyPaymentFailed = (result, failureMessage) => {
+  if (!result?.failed || !result.order?.buyerUserId) return Promise.resolve(null);
+  return notifySafely({
+    userId: result.order.buyerUserId,
+    type: 'PAYMENT_STATUS_CHANGED',
+    title: 'Payment failed',
+    message: failureMessage || 'Your payment could not be completed. Please try again.',
+    actionUrl: `/vendor/payments/${result.order.id}`,
+    metadata: { orderId: result.order.id, orderNumber: result.order.orderNumber, status: 'PAYMENT_FAILED' },
+  });
+};
 
 const publicOrder = (order) => ({
   id: order.id, orderNumber: order.orderNumber, purpose: order.purpose, status: order.status,
@@ -114,6 +141,7 @@ export const verifyCheckout = async ({ buyerUserId, orderId, payload }) => {
     capturedAmount: providerPayment.amount, capturedCurrency: providerPayment.currency,
   });
   if (result.mismatch || result.invalidReference) throw ApiError.conflict('Payment could not be applied to this order.');
+  await notifyPaymentSucceeded(result);
   return result;
 };
 
@@ -143,9 +171,11 @@ export const handleWebhook = async ({ providerName, rawBody, signature, provider
         return { accepted: true, ignored: true, reason: 'ORDER_NOT_OWNED_BY_IMMIFY' };
       }
       if (result.mismatch || result.invalidReference) throw new Error('Webhook payment does not match the Immify order.');
+      await notifyPaymentSucceeded(result);
     } else if (payload.event === 'payment.failed') {
       const payment = payload.payload?.payment?.entity;
-      await repo.markAttemptFailed({ providerOrderId: payment?.order_id, code: payment?.error_code, message: payment?.error_description, response: payment });
+      const result = await repo.markAttemptFailed({ providerOrderId: payment?.order_id, code: payment?.error_code, message: payment?.error_description, response: payment });
+      await notifyPaymentFailed(result, payment?.error_description);
     }
     await repo.markWebhookProcessed(event.id);
     return { accepted: true };
@@ -161,10 +191,12 @@ export const confirmManualSubscriptionPayment = async ({ subscriptionId, provide
   if (order.status === 'FULFILLED') return { orderId: order.id, alreadyFulfilled: true };
   const providerOrder = { id: `manual_${order.id}_${Date.now()}`, amount: order.totalInPaise, currency: order.currency, status: 'captured' };
   const attempt = await repo.createAttempt({ orderId: order.id, provider: 'MANUAL', providerOrder });
-  return repo.fulfillCapturedPayment({
+  const result = await repo.fulfillCapturedPayment({
     providerOrderId: attempt.providerOrderId, providerPaymentId, providerResponse: { source: 'SUPER_ADMIN_CONFIRMATION' },
     capturedAmount: order.totalInPaise, capturedCurrency: order.currency,
   });
+  await notifyPaymentSucceeded(result);
+  return result;
 };
 
 export const listAdminCreditPacks = () => repo.listCreditPacks();

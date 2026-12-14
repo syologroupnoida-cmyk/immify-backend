@@ -10,6 +10,7 @@ enum UserRole {
 
 enum EmailOtpPurpose {
   EMAIL_VERIFICATION
+  PHONE_VERIFICATION
   PASSWORD_RESET
   LOGIN_2FA
   AADHAAR_VERIFICATION
@@ -173,4 +174,17 @@ enum JobApplicationStatus {
   SHORTLISTED
   REJECTED
   HIRED
+}
+
+enum NotificationType {
+  KYC_SUBMITTED
+  KYC_APPROVED
+  KYC_REJECTED
+  LEAD_ASSIGNED
+  PAYMENT_STATUS_CHANGED
+}
+
+enum RegistrationVerificationChannel {
+  EMAIL
+  PHONE
 }

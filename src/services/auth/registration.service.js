@@ -3,12 +3,22 @@ import * as userRepo from '../../repositories/user.repository.js';
 import {
   sanitizeUser,
   assertEmailAndPhoneAvailable,
-  issueAndSendVerificationOtp,
 } from './_helpers.js';
 import { VENDOR_JOINING_BONUS_CREDITS } from '../../repositories/user.repository.js';
+import {
+  validateRegistrationTokens,
+  consumeRegistrationTokens,
+} from './registrationVerification.service.js';
 
-export const registerCustomer = async ({ firstName, lastName, email, phone, password }) => {
+export const registerCustomer = async ({
+  firstName, lastName, email, phone, password,
+  emailVerificationToken, phoneVerificationToken,
+}) => {
   await assertEmailAndPhoneAvailable({ email, phone });
+  const verifications = await validateRegistrationTokens({
+    email, phone, emailVerificationToken, phoneVerificationToken,
+  });
+  await consumeRegistrationTokens(verifications);
   const passwordHash = await hashPassword(password);
 
   const user = await userRepo.createCustomer({
@@ -19,12 +29,10 @@ export const registerCustomer = async ({ firstName, lastName, email, phone, pass
     password: passwordHash,
   });
 
-  const otp = await issueAndSendVerificationOtp(user);
-
   return {
     user: sanitizeUser(user),
-    emailVerificationRequired: true,
-    otp,
+    emailVerificationRequired: false,
+    phoneVerificationRequired: false,
   };
 };
 
@@ -34,9 +42,15 @@ export const registerAgent = async ({
   email,
   phone,
   password,
+  emailVerificationToken,
+  phoneVerificationToken,
   vendorType = 'CONSULTANCY',
 }) => {
   await assertEmailAndPhoneAvailable({ email, phone });
+  const verifications = await validateRegistrationTokens({
+    email, phone, emailVerificationToken, phoneVerificationToken,
+  });
+  await consumeRegistrationTokens(verifications);
   const passwordHash = await hashPassword(password);
 
   const user = await userRepo.createAgent({
@@ -47,8 +61,6 @@ export const registerAgent = async ({
     password: passwordHash,
     vendorType,
   });
-
-  const otp = await issueAndSendVerificationOtp(user);
 
   // sanitizeUser needs the vendorProfile fields (vendorType + kycStatus) to
   // include them in the response — pass them here since we just created it.
@@ -61,7 +73,7 @@ export const registerAgent = async ({
       },
     }),
     joiningBonusCredits: VENDOR_JOINING_BONUS_CREDITS,
-    emailVerificationRequired: true,
-    otp,
+    emailVerificationRequired: false,
+    phoneVerificationRequired: false,
   };
 };

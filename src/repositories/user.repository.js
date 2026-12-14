@@ -10,6 +10,7 @@ const PUBLIC_USER_SELECT = {
   role: true,
   isActive: true,
   emailVerifiedAt: true,
+  phoneVerifiedAt: true,
   avatarUrl: true,
   authProvider: true,
   createdAt: true,
@@ -42,6 +43,8 @@ export const createCustomer = async ({ firstName, lastName, email, phone, passwo
         password,
         role: 'CLIENT',
         authProvider: 'LOCAL',
+        emailVerifiedAt: new Date(),
+        phoneVerifiedAt: new Date(),
         customerProfile: { create: {} },
       },
       select: PUBLIC_USER_SELECT,
@@ -68,6 +71,8 @@ export const createAgent = async ({
         password,
         role: 'VENDOR',
         authProvider: 'LOCAL',
+        emailVerifiedAt: new Date(),
+        phoneVerifiedAt: new Date(),
         // VendorProfile carries vendorType (currently a single CONSULTANCY value —
         // see enums.prisma) + kycStatus = PENDING; vendor submits KYC separately.
         vendorProfile: { create: joiningBonusProfile(vendorType) },
@@ -91,6 +96,7 @@ export const createAdmin = async ({ firstName, lastName, email, phone, password 
         authProvider: 'LOCAL',
         // Admins are pre-verified by SuperAdmin — no OTP flow.
         emailVerifiedAt: new Date(),
+        phoneVerifiedAt: new Date(),
       },
       select: PUBLIC_USER_SELECT,
     }),
@@ -160,6 +166,10 @@ export const findUserByEmail = async (email) => {
   return prisma.user.findUnique({ where: { email } });
 };
 
+export const findUserByPhone = async (phone) => {
+  return prisma.user.findUnique({ where: { phone } });
+};
+
 export const findUserByGoogleId = async (googleId) => {
   return prisma.user.findUnique({ where: { googleId } });
 };
@@ -197,6 +207,14 @@ export const markEmailVerified = async (id) => {
   });
 };
 
+export const markPhoneVerified = async (id) => {
+  return prisma.user.update({
+    where: { id },
+    data: { phoneVerifiedAt: new Date() },
+    select: PUBLIC_USER_SELECT,
+  });
+};
+
 export const updateUserPassword = async (id, passwordHash) => {
   return prisma.user.update({
     where: { id },
@@ -210,7 +228,10 @@ export const updateUserPassword = async (id, passwordHash) => {
 export const updateUserProfile = async (id, data) => {
   return prisma.user.update({
     where: { id },
-    data,
+    data: {
+      ...data,
+      ...(data.phone !== undefined && { phoneVerifiedAt: null }),
+    },
     select: PUBLIC_USER_SELECT,
   });
 };

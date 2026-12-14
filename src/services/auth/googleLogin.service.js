@@ -80,6 +80,16 @@ export const loginWithGoogle = async ({ token, role, vendorType }) => {
     throw ApiError.forbidden('This account has been deactivated.');
   }
 
+  // Google verifies the email identity, not a phone number already stored in
+  // Immify. A linked local account must still complete mobile verification.
+  if (user.phone && !user.phoneVerifiedAt) {
+    throw new ApiError(
+      403,
+      'Mobile number not verified. Verify the code sent during registration or request a new one.',
+      { code: 'PHONE_NOT_VERIFIED', phone: user.phone },
+    );
+  }
+
   // Fetch vendorProfile BEFORE issuing tokens so vendorType lands in the JWT.
   const vendorProfile =
     user.role === 'VENDOR' ? await kycRepo.findVendorKycStatus(user.id) : null;

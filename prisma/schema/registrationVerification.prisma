@@ -1,0 +1,17 @@
+model RegistrationVerification {
+  id           String                          @id @default(uuid())
+  channel      RegistrationVerificationChannel
+  identifier   String
+  codeHash     String
+  attempts     Int                             @default(0)
+  expiresAt    DateTime
+  verifiedAt   DateTime?
+  tokenHash    String?                         @unique
+  tokenExpiresAt DateTime?
+  consumedAt   DateTime?
+  createdAt    DateTime                        @default(now())
+
+  @@index([channel, identifier, createdAt])
+  @@index([expiresAt])
+  @@map("registration_verifications")
+}

@@ -10,6 +10,7 @@ import * as userRepo from '../../repositories/user.repository.js';
 import * as refreshRepo from '../../repositories/refreshToken.repository.js';
 import * as otpRepo from '../../repositories/emailOtp.repository.js';
 import { sendVerificationOtp, sendPasswordResetOtp } from '../mail/index.js';
+import { sendPhoneVerificationOtp } from '../sms/msg91.provider.js';
 
 /**
  * OTP metadata block sent to the frontend whenever an OTP is dispatched.
@@ -77,6 +78,7 @@ export const sanitizeUser = (user, { vendorProfile } = {}) => {
     role: user.role,
     isActive: user.isActive,
     emailVerifiedAt: user.emailVerifiedAt ?? null,
+    phoneVerifiedAt: user.phoneVerifiedAt ?? null,
     avatarUrl: user.avatarUrl ?? null,
     authProvider: user.authProvider ?? 'LOCAL',
     createdAt: user.createdAt,
@@ -160,6 +162,38 @@ export const issueAndSendVerificationOtp = async (user) => {
     console.error('[auth] Failed to send verification OTP:', error?.message);
     throw ApiError.internal(
       'We could not send the verification email. Please try again in a moment.',
+    );
+  }
+
+  return buildOtpMetadata({ createdAt: sentAt });
+};
+
+export const issueAndSendPhoneVerificationOtp = async (user) => {
+  if (!user.phone) {
+    throw ApiError.badRequest('A mobile number is required for verification.');
+  }
+
+  await otpRepo.invalidateActiveOtps({
+    userId: user.id,
+    purpose: 'PHONE_VERIFICATION',
+  });
+
+  const code = generateOtp();
+  const sentAt = new Date();
+  const otpRecord = await otpRepo.createEmailOtp({
+    userId: user.id,
+    codeHash: hashOtp(code),
+    purpose: 'PHONE_VERIFICATION',
+    expiresAt: otpExpiry(),
+  });
+
+  try {
+    await sendPhoneVerificationOtp({ phone: user.phone, code });
+  } catch (error) {
+    await otpRepo.consumeOtp(otpRecord.id);
+    console.error('[auth] Failed to send phone verification OTP:', error?.message);
+    throw ApiError.internal(
+      'We could not send the mobile verification code. Please try again in a moment.',
     );
   }
 

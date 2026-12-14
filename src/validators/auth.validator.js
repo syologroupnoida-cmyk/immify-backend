@@ -44,6 +44,8 @@ export const registerSchema = z
     email: emailField,
     phone: phoneField,
     password: passwordSchema,
+    emailVerificationToken: z.string().min(32, 'Invalid email verification token'),
+    phoneVerificationToken: z.string().min(32, 'Invalid phone verification token'),
     role: z.enum(['CLIENT', 'VENDOR'], {
       errorMap: () => ({ message: 'Role must be either "CLIENT" or "VENDOR"' }),
     }),
@@ -100,6 +102,41 @@ export const resendOtpSchema = z
     email: emailField,
   })
   .strict();
+
+const otpField = z
+  .string({ required_error: 'OTP is required' })
+  .trim()
+  .regex(/^\d+$/, 'OTP must contain only digits')
+  .min(4, 'OTP is too short')
+  .max(10, 'OTP is too long');
+
+export const verifyPhoneSchema = z.object({
+  phone: phoneField,
+  otp: otpField,
+}).strict();
+
+export const resendPhoneOtpSchema = z.object({
+  phone: phoneField,
+}).strict();
+
+export const sendRegistrationEmailOtpSchema = z.object({
+  email: emailField,
+  firstName: nameField,
+}).strict();
+
+export const verifyRegistrationEmailOtpSchema = z.object({
+  email: emailField,
+  otp: otpField,
+}).strict();
+
+export const sendRegistrationPhoneOtpSchema = z.object({
+  phone: phoneField,
+}).strict();
+
+export const verifyRegistrationPhoneOtpSchema = z.object({
+  phone: phoneField,
+  otp: otpField,
+}).strict();
 
 // ---- Password reset (OTP-based, mirrors verification flow) ----
 export const forgotPasswordSchema = z

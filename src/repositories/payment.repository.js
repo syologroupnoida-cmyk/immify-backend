@@ -92,12 +92,17 @@ export const createAttempt = ({ orderId, provider, providerOrder }) => prisma.$t
 });
 
 export const markAttemptFailed = async ({ providerOrderId, code, message, response }) => {
-  const attempt = await prisma.paymentAttempt.findUnique({ where: { providerOrderId } });
+  const attempt = await prisma.paymentAttempt.findUnique({
+    where: { providerOrderId },
+    include: { order: { select: { id: true, orderNumber: true, buyerUserId: true, purpose: true } } },
+  });
   if (!attempt || ['CAPTURED', 'REFUNDED'].includes(attempt.status)) return null;
-  return prisma.$transaction([
+  if (attempt.status === 'FAILED') return { alreadyFailed: true, order: attempt.order };
+  await prisma.$transaction([
     prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { status: 'FAILED', failedAt: new Date(), failureCode: code, failureMessage: message, providerResponse: response } }),
     prisma.commerceOrder.update({ where: { id: attempt.orderId }, data: { status: 'PAYMENT_FAILED', failedAt: new Date() } }),
   ]);
+  return { failed: true, order: attempt.order };
 };
 
 export const recordWebhook = ({ provider, providerEventId, eventType, signature, payload }) => prisma.paymentWebhookEvent.upsert({
@@ -161,5 +166,12 @@ export const fulfillCapturedPayment = ({ providerOrderId, providerPaymentId, sig
       await tx.creditPackPurchase.update({ where: { id: purchase.id }, data: { fulfilledAt: now } });
     }
     const order = await tx.commerceOrder.update({ where: { id: attempt.orderId }, data: { status: 'FULFILLED', fulfilledAt: now } });
-    return { orderId: order.id, status: order.status, fulfilled: true };
+    return {
+      orderId: order.id,
+      orderNumber: attempt.order.orderNumber,
+      buyerUserId: attempt.order.buyerUserId,
+      purpose: attempt.order.purpose,
+      status: order.status,
+      fulfilled: true,
+    };
   }, { isolationLevel: 'Serializable' });

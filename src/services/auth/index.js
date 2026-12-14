@@ -10,6 +10,13 @@ export { registerCustomer, registerAgent } from './registration.service.js';
 export { loginUser } from './login.service.js';
 export { loginWithGoogle } from './googleLogin.service.js';
 export { verifyEmailWithOtp, resendVerificationOtp } from './emailVerification.service.js';
+export { verifyPhoneWithOtp, resendPhoneVerificationOtp } from './phoneVerification.service.js';
+export {
+  sendRegistrationEmailOtp,
+  sendRegistrationPhoneOtp,
+  verifyRegistrationEmailOtp,
+  verifyRegistrationPhoneOtp,
+} from './registrationVerification.service.js';
 export {
   requestPasswordReset,
   verifyPasswordResetOtp,

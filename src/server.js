@@ -1,12 +1,43 @@
 import http from 'node:http';
+import { Server as SocketServer } from 'socket.io';
 import app from './app.js';
 import { env, isProduction } from './config/env.js';
 import { connectDatabase, disconnectDatabase } from './config/db.js';
 import { printRequestLogHeader } from './middlewares/requestLogger.middleware.js';
 import { verifyMailTransport } from './services/mail/index.js';
 import { logKycVerificationMode } from './services/vendorKyc/documentVerification.service.js';
+import { verifyAccessToken } from './utils/jwt.js';
+import { setSocketServer } from './services/socket/index.js';
 
 const server = http.createServer(app);
+const io = new SocketServer(server, {
+  cors: {
+    origin: env.CORS_ORIGIN === '*' ? true : env.CORS_ORIGIN.split(',').map((origin) => origin.trim()),
+    credentials: true,
+  },
+});
+
+io.use((socket, next) => {
+  try {
+    const authorization = socket.handshake.headers.authorization;
+    const bearerToken = typeof authorization === 'string' && authorization.startsWith('Bearer ')
+      ? authorization.slice(7).trim()
+      : null;
+    const token = socket.handshake.auth?.token || bearerToken;
+    if (!token) return next(new Error('Authentication required.'));
+    const payload = verifyAccessToken(token);
+    socket.user = { id: payload.sub, role: payload.role };
+    return next();
+  } catch {
+    return next(new Error('Invalid or expired access token.'));
+  }
+});
+
+io.on('connection', (socket) => {
+  socket.join(`user:${socket.user.id}`);
+});
+
+setSocketServer(io);
 
 const start = async () => {
   await connectDatabase();

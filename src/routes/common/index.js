@@ -10,6 +10,7 @@ import jobListingRoutes from './jobListings.routes.js';
 import blogRoutes from './blogs.routes.js';
 import publicVendorRoutes from './vendors.routes.js';
 import paymentRoutes from './payments.routes.js';
+import notificationRoutes from './notifications.routes.js';
 
 const router = Router();
 
@@ -24,5 +25,6 @@ router.use('/job-listings', jobListingRoutes);
 router.use('/blogs', blogRoutes);
 router.use('/vendors', publicVendorRoutes);
 router.use('/payments', paymentRoutes);
+router.use('/notifications', notificationRoutes);
 
 export default router;

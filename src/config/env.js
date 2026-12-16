@@ -87,8 +87,6 @@ const envSchema = z
     // The frontend Widget sends/checks the OTP. The server validates the
     // one-time access token returned after successful verification.
     MSG91_AUTH_KEY: z.string().min(10).optional(),
-    MSG91_WIDGET_ID: z.string().min(1).optional(),
-    MSG91_WIDGET_TOKEN: z.string().min(1).optional(),
     MSG91_BASE_URL: z.string().url().default("https://api.msg91.com"),
     MSG91_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
 

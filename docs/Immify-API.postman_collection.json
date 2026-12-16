@@ -44,6 +44,7 @@
     },
     {
       "name": "Auth",
+      "description": "New local accounts use pre-registration verification: send and verify the email OTP, send and verify the phone OTP, then call Register with both returned verification tokens. Register does not create a session; call Login afterward. The Existing Account requests support legacy/unverified accounts and phone changes.",
       "item": [
         {
           "name": "Registration - Client - Send Email OTP (1/5)",
@@ -530,7 +531,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{clientEmail}}\",\n  \"otp\": \"123456\"\n}"
+              "raw": "{\n  \"email\": \"{{clientEmail}}\",\n  \"otp\": \"{{existingAccountEmailOtp}}\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/auth/verify-email",
@@ -569,6 +570,64 @@
               "path": [
                 "auth",
                 "resend-otp"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Existing Account - Verify Phone",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{clientPhone}}\",\n  \"otp\": \"{{existingAccountPhoneOtp}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/verify-phone",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "verify-phone"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Existing Account - Resend Phone OTP",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{clientPhone}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/resend-phone-otp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "resend-phone-otp"
               ]
             }
           }
@@ -633,7 +692,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{clientEmail}}\",\n  \"otp\": \"123456\"\n}"
+              "raw": "{\n  \"email\": \"{{clientEmail}}\",\n  \"otp\": \"{{passwordResetOtp}}\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/auth/password/verify-otp",

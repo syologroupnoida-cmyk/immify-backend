@@ -6,7 +6,11 @@ import { hashToken } from '../../utils/jwt.js';
 import * as userRepo from '../../repositories/user.repository.js';
 import * as verificationRepo from '../../repositories/registrationVerification.repository.js';
 import { sendVerificationOtp } from '../mail/index.js';
-import { sendPhoneVerificationOtp } from '../sms/msg91.provider.js';
+import {
+  normalizeIndianMobile,
+  sendPhoneVerificationOtp,
+  verifyMsg91AccessToken,
+} from '../sms/msg91.provider.js';
 import { buildOtpMetadata } from './_helpers.js';
 
 const assertResendAllowed = async ({ channel, identifier }) => {
@@ -101,29 +105,28 @@ export const verifyRegistrationPhoneOtp = ({ phone, otp }) =>
 export const validateRegistrationTokens = async ({
   email, phone, emailVerificationToken, phoneVerificationToken,
 }) => {
-  const [emailVerification, phoneVerification] = await Promise.all([
-    verificationRepo.findUsableToken({
-      tokenHash: hashToken(emailVerificationToken), channel: 'EMAIL', identifier: email,
-    }),
-    verificationRepo.findUsableToken({
-      tokenHash: hashToken(phoneVerificationToken), channel: 'PHONE', identifier: phone,
-    }),
-  ]);
+  const emailVerification = await verificationRepo.findUsableToken({
+    tokenHash: hashToken(emailVerificationToken), channel: 'EMAIL', identifier: email,
+  });
   if (!emailVerification) {
     throw ApiError.unauthorized('Email verification token is invalid or expired.');
   }
-  if (!phoneVerification) {
-    throw ApiError.unauthorized('Phone verification token is invalid or expired.');
+
+  const submittedPhone = normalizeIndianMobile(phone);
+  const verifiedPhone = await verifyMsg91AccessToken(phoneVerificationToken);
+  if (verifiedPhone !== submittedPhone) {
+    throw ApiError.badRequest(
+      'The verified mobile number does not match the registration number.',
+      { code: 'PHONE_VERIFICATION_MISMATCH' },
+    );
   }
-  return { emailVerification, phoneVerification };
+
+  return { emailVerification, verifiedPhone };
 };
 
 export const consumeRegistrationTokens = async (verifications) => {
-  const result = await verificationRepo.consumeTokens([
-    verifications.emailVerification.id,
-    verifications.phoneVerification.id,
-  ]);
-  if (result.count !== 2) {
+  const result = await verificationRepo.consumeTokens([verifications.emailVerification.id]);
+  if (result.count !== 1) {
     throw ApiError.conflict('A registration verification token has already been used.');
   }
 };

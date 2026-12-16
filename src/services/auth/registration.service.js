@@ -25,7 +25,7 @@ export const registerCustomer = async ({
     firstName,
     lastName,
     email,
-    phone,
+    phone: verifications.verifiedPhone,
     password: passwordHash,
   });
 
@@ -57,7 +57,7 @@ export const registerAgent = async ({
     firstName,
     lastName,
     email,
-    phone,
+    phone: verifications.verifiedPhone,
     password: passwordHash,
     vendorType,
   });

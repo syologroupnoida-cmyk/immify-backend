@@ -83,11 +83,13 @@ const envSchema = z
       .positive()
       .default(30),
 
-    // ---- MSG91 mobile OTP ----
+    // ---- MSG91 phone verification (OTP Widget) ----
+    // The frontend Widget sends/checks the OTP. The server validates the
+    // one-time access token returned after successful verification.
     MSG91_AUTH_KEY: z.string().min(10).optional(),
-    MSG91_TEMPLATE_ID: z.string().min(5).optional(),
-    MSG91_BASE_URL: z.string().url().default("https://control.msg91.com/api/v5"),
-    MSG91_COUNTRY_CODE: z.string().regex(/^\d{1,4}$/).default("91"),
+    MSG91_WIDGET_ID: z.string().min(1).optional(),
+    MSG91_WIDGET_TOKEN: z.string().min(1).optional(),
+    MSG91_BASE_URL: z.string().url().default("https://api.msg91.com"),
     MSG91_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
 
     // ---- Google OAuth ----
@@ -167,12 +169,9 @@ const envSchema = z
       }
     }
     if (data.NODE_ENV === "production") {
-      for (const key of ["MSG91_AUTH_KEY", "MSG91_TEMPLATE_ID"]) {
+      for (const key of ["MSG91_AUTH_KEY"]) {
         if (!data[key]) ctx.addIssue({ code: "custom", path: [key], message: `${key} is required in production` });
       }
-    }
-    if (data.MSG91_AUTH_KEY && data.OTP_LENGTH > 9) {
-      ctx.addIssue({ code: "custom", path: ["OTP_LENGTH"], message: "MSG91 supports OTP_LENGTH up to 9 digits" });
     }
   });
 

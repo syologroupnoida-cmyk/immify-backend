@@ -133,6 +133,10 @@ export const sendRegistrationPhoneOtpSchema = z.object({
   phone: phoneField,
 }).strict();
 
+export const checkRegistrationPhoneSchema = z.object({
+  phone: phoneField,
+}).strict();
+
 export const verifyRegistrationPhoneOtpSchema = z.object({
   phone: phoneField,
   otp: otpField,

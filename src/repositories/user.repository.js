@@ -190,8 +190,11 @@ export const userExistsByEmail = async (email) => {
 };
 
 export const userExistsByPhone = async (phone) => {
-  const found = await prisma.user.findUnique({
-    where: { phone },
+  const digits = String(phone).replace(/\D/g, '');
+  const national = digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits;
+  const variants = national.length === 10 ? [national, `91${national}`] : [digits];
+  const found = await prisma.user.findFirst({
+    where: { phone: { in: [...new Set(variants)] } },
     select: { id: true },
   });
   return Boolean(found);

@@ -16,6 +16,7 @@ import {
   verifyRegistrationEmailOtpSchema,
   sendRegistrationPhoneOtpSchema,
   verifyRegistrationPhoneOtpSchema,
+  checkRegistrationPhoneSchema,
   forgotPasswordSchema,
   verifyResetOtpSchema,
   resetPasswordSchema,
@@ -58,6 +59,14 @@ const registrationOtpVerifyLimit = createRateLimit({
   code: 'REGISTRATION_OTP_VERIFY_RATE_LIMITED',
 });
 
+const registrationPhoneCheckLimit = createRateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  getKey: (req) => `${req.ip}:${req.body.phone ?? ''}`,
+  message: 'Too many phone availability checks. Please try again later.',
+  code: 'REGISTRATION_PHONE_CHECK_RATE_LIMITED',
+});
+
 router.post(
   '/registration/email/send-otp',
   validateRequest(sendRegistrationEmailOtpSchema),
@@ -69,6 +78,12 @@ router.post(
   validateRequest(verifyRegistrationEmailOtpSchema),
   registrationOtpVerifyLimit,
   authController.verifyRegistrationEmailOtp,
+);
+router.post(
+  '/registration/phone/check-availability',
+  validateRequest(checkRegistrationPhoneSchema),
+  registrationPhoneCheckLimit,
+  authController.checkRegistrationPhone,
 );
 router.post(
   '/registration/phone/send-otp',

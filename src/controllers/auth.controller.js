@@ -42,6 +42,14 @@ export const verifyRegistrationEmailOtp = asyncHandler(async (req, res) => {
   return sendSuccess(res, { message: 'Email verified for registration.', data: result });
 });
 
+export const checkRegistrationPhone = asyncHandler(async (req, res) => {
+  const result = await authService.checkRegistrationPhoneAvailability(req.body);
+  return sendSuccess(res, {
+    message: 'Phone number is available for registration.',
+    data: result,
+  });
+});
+
 export const sendRegistrationPhoneOtp = asyncHandler(async (req, res) => {
   const result = await authService.sendRegistrationPhoneOtp(req.body);
   return sendSuccess(res, { message: 'Mobile verification code sent.', data: result });

@@ -5,10 +5,23 @@ import {
   assertEmailAndPhoneAvailable,
 } from './_helpers.js';
 import { VENDOR_JOINING_BONUS_CREDITS } from '../../repositories/user.repository.js';
+import { ApiError } from '../../utils/ApiError.js';
 import {
   validateRegistrationTokens,
   consumeRegistrationTokens,
 } from './registrationVerification.service.js';
+import { normalizeIndianMobile } from '../sms/msg91.provider.js';
+
+export const checkRegistrationPhoneAvailability = async ({ phone }) => {
+  const normalizedPhone = normalizeIndianMobile(phone);
+  if (await userRepo.userExistsByPhone(normalizedPhone)) {
+    throw ApiError.conflict('An account with this phone number already exists.', {
+      code: 'PHONE_ALREADY_REGISTERED',
+    });
+  }
+
+  return { phone: normalizedPhone, available: true };
+};
 
 export const registerCustomer = async ({
   firstName, lastName, email, phone, password,

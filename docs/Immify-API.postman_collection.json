@@ -4803,6 +4803,137 @@
           }
         }
       ]
+    },
+    {
+      "name": "Contact Us",
+      "description": "Anonymous contact-form submission and authenticated admin enquiry management. Run Submit Contact Enquiry first to populate contactEnquiryId.",
+      "item": [
+        {
+          "name": "Submit Contact Enquiry",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (data && data.id) pm.environment.set('contactEnquiryId', data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Ravi\",\n  \"email\": \"test@gmail.com\",\n  \"mobileNumber\": \"9043542343\",\n  \"weddingCity\": \"Noida\",\n  \"weddingDate\": \"2026-10-31\",\n  \"servicesRequired\": \"All services\",\n  \"message\": \"\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/contact-us",
+              "host": ["{{baseUrl}}"],
+              "path": ["contact-us"]
+            },
+            "description": "Public endpoint; registration and authentication are not required. Limited to 10 submissions per IP per hour."
+          }
+        },
+        {
+          "name": "Admin - List Contact Enquiries",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const items = pm.response.json().data?.items || [];",
+                  "  if (items[0]?.id) pm.environment.set('contactEnquiryId', items[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/contact-enquiries?take=20&skip=0",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "contact-enquiries"],
+              "query": [
+                { "key": "status", "value": "OPEN", "disabled": true },
+                { "key": "search", "value": "Ravi", "disabled": true },
+                { "key": "take", "value": "20" },
+                { "key": "skip", "value": "0" }
+              ]
+            },
+            "description": "Admin/Super Admin only. Filters support OPEN, IN_PROGRESS, or RESOLVED status and search by name, email, mobile number, or city."
+          }
+        },
+        {
+          "name": "Admin - Get Contact Enquiry",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/contact-enquiries/{{contactEnquiryId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "contact-enquiries", "{{contactEnquiryId}}"]
+            }
+          }
+        },
+        {
+          "name": "Admin - Mark Enquiry In Progress",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_PROGRESS\",\n  \"adminNote\": \"Customer contact is in progress.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/contact-enquiries/{{contactEnquiryId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "contact-enquiries", "{{contactEnquiryId}}"]
+            }
+          }
+        },
+        {
+          "name": "Admin - Resolve Contact Enquiry",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"RESOLVED\",\n  \"adminNote\": \"Customer contacted and enquiry resolved.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/contact-enquiries/{{contactEnquiryId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "contact-enquiries", "{{contactEnquiryId}}"]
+            }
+          }
+        }
+      ]
     }
   ]
 }

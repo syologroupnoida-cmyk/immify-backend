@@ -11,6 +11,7 @@ import blogRoutes from './blogs.routes.js';
 import publicVendorRoutes from './vendors.routes.js';
 import paymentRoutes from './payments.routes.js';
 import notificationRoutes from './notifications.routes.js';
+import contactUsRoutes from './contactUs.routes.js';
 
 const router = Router();
 
@@ -26,5 +27,6 @@ router.use('/blogs', blogRoutes);
 router.use('/vendors', publicVendorRoutes);
 router.use('/payments', paymentRoutes);
 router.use('/notifications', notificationRoutes);
+router.use('/contact-us', contactUsRoutes);
 
 export default router;

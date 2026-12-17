@@ -188,3 +188,9 @@ enum RegistrationVerificationChannel {
   EMAIL
   PHONE
 }
+
+enum ContactEnquiryStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}

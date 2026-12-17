@@ -72,7 +72,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{clientEmail}}\",\n  \"firstName\": \"Test\"\n}"
+              "raw": "{\n  \"email\": \"{{clientEmail}}\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/auth/registration/email/send-otp",
@@ -161,7 +161,7 @@
             "auth": { "type": "noauth" },
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{vendorEmail}}\",\n  \"firstName\": \"Test\"\n}" },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{vendorEmail}}\"\n}" },
             "url": {
               "raw": "{{baseUrl}}/auth/registration/email/send-otp",
               "host": ["{{baseUrl}}"],

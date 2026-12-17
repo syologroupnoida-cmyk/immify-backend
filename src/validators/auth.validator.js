@@ -121,7 +121,7 @@ export const resendPhoneOtpSchema = z.object({
 
 export const sendRegistrationEmailOtpSchema = z.object({
   email: emailField,
-  firstName: nameField,
+  firstName: nameField.optional(),
 }).strict();
 
 export const verifyRegistrationEmailOtpSchema = z.object({

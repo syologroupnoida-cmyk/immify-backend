@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { sendSuccess } from '../../utils/response.js';
 import { validateRequest } from '../../middlewares/validation.middleware.js';
 import * as kycController from '../../controllers/vendorKyc.controller.js';
+import { requireKycEditable } from '../../middlewares/kyc.middleware.js';
 import {
   submitKycSchema,
   verifyPanSchema,
@@ -22,11 +23,12 @@ router.get('/ping', (req, res) =>
 
 // ---- KYC status + final submission ----
 router.get('/kyc', kycController.getMyKycStatus);
-router.post('/kyc', validateRequest(submitKycSchema), kycController.submitMyKyc);
+router.post('/kyc', requireKycEditable, validateRequest(submitKycSchema), kycController.submitMyKyc);
 
 // ---- Per-document verification (real-time during the wizard) ----
 router.post(
   '/kyc/verify/pan',
+  requireKycEditable,
   validateRequest(verifyPanSchema),
   kycController.verifyPan,
 );
@@ -34,11 +36,13 @@ router.post(
 // Admin manually verifies the uploaded certificate during KYC review.
 router.post(
   '/kyc/verify/gstin',
+  requireKycEditable,
   validateRequest(verifyGstinSchema),
   kycController.verifyGstin,
 );
 router.post(
   '/kyc/verify/cin',
+  requireKycEditable,
   validateRequest(verifyCinSchema),
   kycController.verifyCin,
 );
@@ -50,11 +54,13 @@ router.post(
 // `complete` to pull the verified Aadhaar data from Surepass.
 router.post(
   '/kyc/verify/aadhaar/initiate',
+  requireKycEditable,
   validateRequest(aadhaarInitiateSchema),
   kycController.initiateAadhaarVerification,
 );
 router.post(
   '/kyc/verify/aadhaar/complete',
+  requireKycEditable,
   validateRequest(aadhaarCompleteSchema),
   kycController.completeAadhaarVerification,
 );

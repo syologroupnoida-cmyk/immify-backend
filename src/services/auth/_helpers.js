@@ -41,8 +41,7 @@ export const buildOtpMetadata = ({ createdAt = new Date() } = {}) => {
  *
  *   NOT_SUBMITTED / IN_PROGRESS → COMPLETE_KYC   (start or resume KYC wizard)
  *   REJECTED                    → RESUBMIT_KYC   (fix + resubmit)
- *   SUBMITTED                   → AWAITING_APPROVAL  (rarely seen — login is
- *                                                    blocked in this state)
+ *   SUBMITTED                   → AWAITING_APPROVAL  (limited status dashboard)
  *   APPROVED                    → DASHBOARD      (full access)
  */
 export const deriveVendorNextStep = (kycStatus) => {
@@ -59,6 +58,15 @@ export const deriveVendorNextStep = (kycStatus) => {
       return 'COMPLETE_KYC';
   }
 };
+
+export const buildVendorPermissions = (kycStatus) => ({
+  canLogin: true,
+  canEditKyc: ['PENDING', 'REJECTED', 'NOT_SUBMITTED', 'IN_PROGRESS'].includes(kycStatus),
+  canAccessMarketplace: kycStatus === 'APPROVED',
+  canPurchase: kycStatus === 'APPROVED',
+  canManageListings: kycStatus === 'APPROVED',
+  canManageJobs: kycStatus === 'APPROVED',
+});
 
 /**
  * Strip server-side fields (password, googleId, etc.) before sending the user
@@ -94,6 +102,7 @@ export const sanitizeUser = (user, { vendorProfile } = {}) => {
       kycStatus,
       creditBalance: vendorProfile?.creditBalance ?? 0,
       nextStep: deriveVendorNextStep(kycStatus),
+      permissions: buildVendorPermissions(kycStatus),
     };
   }
 

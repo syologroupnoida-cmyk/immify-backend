@@ -77,6 +77,14 @@ export const findVendorKycStatus = async (userId) => {
   });
 };
 
+export const findVendorAccessState = (userId) => prisma.vendorProfile.findUnique({
+  where: { userId },
+  select: {
+    kycStatus: true,
+    user: { select: { isActive: true } },
+  },
+});
+
 /**
  * Fetch a single KYC document row by (vendorUserId, type). Used by the verify
  * services to check whether a document has already been verified before making
@@ -148,13 +156,9 @@ export const markAadhaarVerified = async ({ vendorUserId }) => {
  * Vendor submits or resubmits the company-level fields. Documents are NOT
  * touched here — they're managed independently via the verify endpoints.
  *
- * Transactionally:
- *   1. Upserts the VendorKyc main row (resets review fields on resubmit).
- *   2. Flips VendorProfile.kycStatus → SUBMITTED.
- *   3. Deactivates the User (isActive=false) — vendor can't log in again
- *      until admin approves. Existing access tokens still work until expiry
- *      (~15 min) so the vendor can see the "thank you" screen.
- *   4. Revokes all refresh tokens so the session can't be extended.
+ * Transactionally upserts the KYC row, resets review fields on resubmission,
+ * and changes VendorProfile.kycStatus to SUBMITTED. The User remains active;
+ * KYC-aware middleware gates marketplace and commerce actions.
  */
 export const upsertKycAndMarkSubmitted = async ({ vendorUserId, kyc, categoryIds }) => {
   return prisma.$transaction(async (tx) => {
@@ -186,20 +190,6 @@ export const upsertKycAndMarkSubmitted = async ({ vendorUserId, kyc, categoryIds
       select: { userId: true, kycStatus: true, updatedAt: true },
     });
 
-    // Deactivate the account so the vendor can't log in again until admin
-    // makes a decision. They'll see a clear "under review" message on login.
-    await tx.user.update({
-      where: { id: vendorUserId },
-      data: { isActive: false },
-    });
-
-    // Revoke all refresh tokens so they can't extend the current session
-    // beyond the access token's natural expiry.
-    await tx.refreshToken.updateMany({
-      where: { userId: vendorUserId, isRevoked: false },
-      data: { isRevoked: true },
-    });
-
     const documents = await tx.vendorKycDocument.findMany({
       where: { vendorUserId },
       select: DOC_SELECT,
@@ -209,8 +199,8 @@ export const upsertKycAndMarkSubmitted = async ({ vendorUserId, kyc, categoryIds
   });
 };
 
-// Admin approves the KYC — also re-activates the User so the vendor can
-// log back in. From here on they have full marketplace access.
+// KYC review changes marketplace permission only. It must not override a
+// separate administrative suspension stored in User.isActive.
 export const approveKyc = async ({ vendorUserId, adminId }) => {
   return prisma.$transaction(async (tx) => {
     const kyc = await tx.vendorKyc.update({
@@ -227,9 +217,8 @@ export const approveKyc = async ({ vendorUserId, adminId }) => {
       data: { kycStatus: 'APPROVED' },
       select: { userId: true, kycStatus: true, updatedAt: true },
     });
-    const user = await tx.user.update({
+    const user = await tx.user.findUnique({
       where: { id: vendorUserId },
-      data: { isActive: true },
       select: { id: true, email: true, firstName: true, isActive: true },
     });
     const documents = await tx.vendorKycDocument.findMany({
@@ -240,9 +229,8 @@ export const approveKyc = async ({ vendorUserId, adminId }) => {
   });
 };
 
-// Admin rejects the KYC — re-activates the User so the vendor can log
-// back in, see the rejection reason, and resubmit a corrected KYC.
-// (A second submission will flip isActive back to false.)
+// Rejection keeps account activation unchanged. Active vendors can log in,
+// see the reason, correct the application, and resubmit it.
 export const rejectKyc = async ({ vendorUserId, adminId, reason }) => {
   return prisma.$transaction(async (tx) => {
     const kyc = await tx.vendorKyc.update({
@@ -259,9 +247,8 @@ export const rejectKyc = async ({ vendorUserId, adminId, reason }) => {
       data: { kycStatus: 'REJECTED' },
       select: { userId: true, kycStatus: true, updatedAt: true },
     });
-    const user = await tx.user.update({
+    const user = await tx.user.findUnique({
       where: { id: vendorUserId },
-      data: { isActive: true },
       select: { id: true, email: true, firstName: true, isActive: true },
     });
     const documents = await tx.vendorKycDocument.findMany({

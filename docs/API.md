@@ -106,6 +106,8 @@ The vendor ID is the `id` returned by the cards endpoint. Private contact detail
 
 ## Vendor — `/vendor` (Bearer, role: VENDOR)
 
+Vendor login `PENDING`, `SUBMITTED`, `REJECTED`, aur `APPROVED` KYC states mein allowed hai as long as the account itself is active. Login and `/auth/me` return `vendorProfile.kycStatus`, `nextStep`, and permission flags. KYC submission keeps the session active. Leads, offerings, checkout, service listings, jobs, and job applications require current database status `APPROVED`; otherwise they return `403 KYC_APPROVAL_REQUIRED`. A `SUBMITTED` KYC is read-only, while `PENDING` and `REJECTED` KYC can be edited/resubmitted.
+
 | Method | Path | Body |
 |---|---|---|
 | GET | `/vendor/ping` | — |

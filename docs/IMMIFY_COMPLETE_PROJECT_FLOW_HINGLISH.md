@@ -482,12 +482,12 @@ Successful submission ke baad important behavior:
 
 ```text
 KYC status: PENDING/REJECTED -> SUBMITTED
-User isActive: true -> false
-All refresh tokens: revoked
+User isActive: unchanged
+Existing login and refresh session: active
 Admins: in-app KYC_SUBMITTED notification
 ```
 
-Vendor ka account review ke dauran temporarily deactivate hota hai. Existing access token apni natural expiry tak chal sakta hai, lekin refresh token extend nahi kar sakta aur fresh login blocked hota hai.
+Vendor review ke dauran login kar sakta hai. Login/profile response mein `kycStatus: SUBMITTED`, `nextStep: AWAITING_APPROVAL` aur limited permissions milti hain. Vendor status dashboard, profile, notifications, wallet/plan information aur payment history dekh sakta hai, lekin marketplace, checkout, listings, jobs aur lead operations database-backed KYC middleware se blocked rehte hain.
 
 ### 9.5 Admin KYC review
 
@@ -500,7 +500,7 @@ POST /admin/vendor-kyc/:userId/reject
 Approval:
 
 - `SUBMITTED` ya exceptional correction case mein `REJECTED` se `APPROVED`.
-- User account active hota hai.
+- KYC permission approve hoti hai; separate account activation state change nahi hoti.
 - Approval email aur in-app notification vendor ko jaati hai.
 - Vendor full marketplace capabilities use kar sakta hai.
 
@@ -508,8 +508,12 @@ Rejection:
 
 - `SUBMITTED` ya correction case mein `APPROVED` se `REJECTED`.
 - Rejection reason save hota hai.
-- Vendor account reactivate hota hai taaki login karke correction/resubmission kar sake.
+- Active vendor login karke reason dekh, KYC correct aur resubmit kar sakta hai.
 - Rejection email aur notification jaati hai.
+
+`isActive` sirf administrative account suspension ko represent karta hai. KYC approve/reject karna intentionally suspended account ko automatically reactivate nahi karta.
+
+Deployment note: purane code se already `SUBMITTED` aur inactive hue vendors ko Admin vendor list mein review karke `/admin/vendors/:userId/activate` se one-time reactivate karna hoga. Bulk automatic reactivation intentionally nahi ki gayi, kyunki usse manually suspended vendor galti se active ho sakta hai.
 
 KYC lifecycle:
 

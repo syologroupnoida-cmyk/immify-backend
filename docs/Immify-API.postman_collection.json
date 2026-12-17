@@ -879,7 +879,8 @@
                 "vendor",
                 "kyc"
               ]
-            }
+            },
+            "description": "Available in every KYC state. Use kycStatus, approval flags, permissions, and rejectionReason to render the vendor status dashboard."
           }
         },
         {
@@ -905,7 +906,8 @@
                 "vendor",
                 "kyc"
               ]
-            }
+            },
+            "description": "Allowed for PENDING or REJECTED KYC. Submission keeps login/refresh sessions active and moves the vendor to a limited AWAITING_APPROVAL dashboard."
           }
         },
         {

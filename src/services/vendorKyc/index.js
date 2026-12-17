@@ -49,13 +49,17 @@ const buildApprovalSummary = (kycStatus) => {
         status: 'KYC_NOT_SUBMITTED',
         adminApproved: false,
         canLogin: true,
+        canEditKyc: true,
+        canAccessMarketplace: false,
         message: 'Please complete and submit your KYC to continue.',
       };
     case 'SUBMITTED':
       return {
         status: 'PENDING_ADMIN_REVIEW',
         adminApproved: false,
-        canLogin: false,
+        canLogin: true,
+        canEditKyc: false,
+        canAccessMarketplace: false,
         message:
           'Your application is under review. We will email you once an admin approves your account.',
       };
@@ -64,6 +68,8 @@ const buildApprovalSummary = (kycStatus) => {
         status: 'APPROVED',
         adminApproved: true,
         canLogin: true,
+        canEditKyc: false,
+        canAccessMarketplace: true,
         message: 'Your KYC is approved. You now have full marketplace access.',
       };
     case 'REJECTED':
@@ -71,6 +77,8 @@ const buildApprovalSummary = (kycStatus) => {
         status: 'REJECTED',
         adminApproved: false,
         canLogin: true,
+        canEditKyc: true,
+        canAccessMarketplace: false,
         message:
           'Your KYC was rejected. Please review the reason, fix the issues, and resubmit.',
       };
@@ -79,6 +87,8 @@ const buildApprovalSummary = (kycStatus) => {
         status: 'UNKNOWN',
         adminApproved: false,
         canLogin: false,
+        canEditKyc: false,
+        canAccessMarketplace: false,
         message: null,
       };
   }

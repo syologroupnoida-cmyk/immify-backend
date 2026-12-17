@@ -4,7 +4,7 @@ import { sendError } from '../utils/response.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { findUserById } from '../repositories/user.repository.js';
 import { findVendorKycStatus } from '../repositories/vendorKyc.repository.js';
-import { deriveVendorNextStep } from '../services/auth/_helpers.js';
+import { buildVendorPermissions, deriveVendorNextStep } from '../services/auth/_helpers.js';
 import { ApiError } from '../utils/ApiError.js';
 import {
   setRefreshCookie,
@@ -227,6 +227,7 @@ export const me = asyncHandler(async (req, res) => {
       vendorType,
       kycStatus,
       nextStep: deriveVendorNextStep(kycStatus),
+      permissions: buildVendorPermissions(kycStatus),
     };
   }
 

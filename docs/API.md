@@ -112,11 +112,11 @@ Vendor login `PENDING`, `SUBMITTED`, `REJECTED`, aur `APPROVED` KYC states mein 
 |---|---|---|
 | GET | `/vendor/ping` | — |
 | GET | `/vendor/kyc` | — current KYC status + documents |
-| POST | `/vendor/kyc` | Full KYC wizard payload (company identity, location, business ops, referral, legal declaration + doc numbers/URLs) — requires PAN already third-party-verified |
-| POST | `/vendor/kyc/verify/pan` | `{ number }` |
-| POST | `/vendor/kyc/verify/gstin` | `{ number }` — format-only, admin verifies certificate manually |
-| POST | `/vendor/kyc/verify/cin` | `{ number }` — format-only |
-| POST | `/vendor/kyc/verify/aadhaar/initiate` | `{ number }` — returns a DigiLocker redirect URL + `sessionId` |
+| POST | `/vendor/kyc` | Full KYC wizard payload — requires PAN and Aadhaar number, Cloudinary image URL, and successful verification |
+| POST | `/vendor/kyc/verify/pan` | `{ number, documentUrl }` — mandatory document |
+| POST | `/vendor/kyc/verify/gstin` | `{ number, documentUrl }` — optional; format-only, admin verifies certificate manually |
+| POST | `/vendor/kyc/verify/cin` | `{ number, documentUrl }` — optional; format-only |
+| POST | `/vendor/kyc/verify/aadhaar/initiate` | `{ number, documentUrl }` — mandatory; returns a DigiLocker redirect URL + `sessionId` |
 | POST | `/vendor/kyc/verify/aadhaar/complete` | `{ sessionId }` |
 | GET | `/vendor/offerings` | — |
 | PUT | `/vendor/offerings` | `{ categoryIds: string[] }`; global leads match these categories |

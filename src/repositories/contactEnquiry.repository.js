@@ -2,12 +2,9 @@ import prisma from '../config/db.js';
 
 const enquirySelect = {
   id: true,
-  fullName: true,
+  name: true,
+  phone: true,
   email: true,
-  mobileNumber: true,
-  weddingCity: true,
-  weddingDate: true,
-  servicesRequired: true,
   message: true,
   status: true,
   adminNote: true,
@@ -29,10 +26,9 @@ export const list = async ({ status, search, take, skip }) => {
     ...(status && { status }),
     ...(search && {
       OR: [
-        { fullName: { contains: search, mode: 'insensitive' } },
+        { name: { contains: search, mode: 'insensitive' } },
         { email: { contains: search, mode: 'insensitive' } },
-        { mobileNumber: { contains: search } },
-        { weddingCity: { contains: search, mode: 'insensitive' } },
+        { phone: { contains: search } },
       ],
     }),
   };

@@ -149,16 +149,22 @@ const docNumberField = (label, max = 30) =>
     .min(2, `${label} is too short`)
     .max(max, `${label} is too long`);
 
+const documentUrlField = z
+  .string({ required_error: 'Cloudinary document URL is required' })
+  .trim()
+  .url('documentUrl must be a valid URL')
+  .max(500, 'documentUrl must not exceed 500 characters');
+
 export const verifyPanSchema = z
-  .object({ number: docNumberField('PAN', 10) })
+  .object({ number: docNumberField('PAN', 10), documentUrl: documentUrlField })
   .strict();
 
 export const verifyGstinSchema = z
-  .object({ number: docNumberField('GSTIN', 15) })
+  .object({ number: docNumberField('GSTIN', 15), documentUrl: documentUrlField })
   .strict();
 
 export const verifyCinSchema = z
-  .object({ number: docNumberField('CIN', 21) })
+  .object({ number: docNumberField('CIN', 21), documentUrl: documentUrlField })
   .strict();
 
 export const aadhaarInitiateSchema = z
@@ -167,6 +173,7 @@ export const aadhaarInitiateSchema = z
       .string({ required_error: 'Aadhaar number is required' })
       .trim()
       .regex(/^[0-9]{12}$/, 'Aadhaar must be 12 digits'),
+    documentUrl: documentUrlField,
   })
   .strict();
 

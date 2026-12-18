@@ -1,12 +1,9 @@
 model ContactEnquiry {
   id               String               @id @default(uuid())
-  fullName         String
+  name             String               @map("fullName")
+  phone            String               @map("mobileNumber")
   email            String
-  mobileNumber     String
-  weddingCity      String
-  weddingDate      DateTime             @db.Date
-  servicesRequired String
-  message          String?
+  message          String
   status           ContactEnquiryStatus @default(OPEN)
   adminNote        String?
   handledByAdminId String?
@@ -16,6 +13,6 @@ model ContactEnquiry {
 
   @@index([status, createdAt])
   @@index([email, createdAt])
-  @@index([mobileNumber, createdAt])
+  @@index([phone, createdAt])
   @@map("contact_enquiries")
 }

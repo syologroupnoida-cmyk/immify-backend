@@ -159,14 +159,34 @@ export const submitMyKyc = async ({ vendorUserId, payload }) => {
     );
   }
 
-  // Defense in depth: require PAN to be third-party-verified before submission.
-  // Frontend should disable the submit button until all required docs verify,
-  // but we enforce here too.
-  const panDoc = profile.documents.find((d) => d.type === 'PAN');
-  if (!panDoc || !panDoc.thirdPartyVerified) {
-    throw new ApiError(422, 'PAN must be verified before submitting KYC.', {
-      code: 'PAN_NOT_VERIFIED',
-    });
+  // PAN and Aadhaar are mandatory. Each must have its number, uploaded
+  // Cloudinary URL, and successful verification before final submission.
+  // GSTIN and CIN remain optional; if supplied, their verify endpoints save
+  // the same number + URL pair for admin review.
+  const requiredDocuments = [
+    { type: 'PAN', label: 'PAN' },
+    { type: 'AADHAR', label: 'Aadhaar' },
+  ];
+  const incompleteDocuments = requiredDocuments
+    .map(({ type, label }) => {
+      const document = profile.documents.find((item) => item.type === type);
+      const missing = [];
+      if (!document?.documentNumber) missing.push('number');
+      if (!document?.documentUrl) missing.push('image');
+      if (!document?.thirdPartyVerified) missing.push('verification');
+      return missing.length > 0 ? { type, label, missing } : null;
+    })
+    .filter(Boolean);
+
+  if (incompleteDocuments.length > 0) {
+    throw new ApiError(
+      422,
+      'PAN and Aadhaar number, image, and verification are required before submitting KYC.',
+      {
+        code: 'REQUIRED_KYC_DOCUMENTS_INCOMPLETE',
+        documents: incompleteDocuments,
+      },
+    );
   }
 
   // `services` in the wizard payload is a list of ServiceCategory ids, not

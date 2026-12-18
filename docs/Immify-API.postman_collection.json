@@ -752,6 +752,106 @@
       "name": "Uploads",
       "item": [
         {
+          "name": "Upload KYC PAN Card (Required)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{vendorAccessToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": [] },
+                { "key": "purpose", "value": "kyc-pan", "type": "text" },
+                { "key": "name", "value": "pan-card", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/uploads/file",
+              "host": ["{{baseUrl}}"],
+              "path": ["uploads", "file"]
+            },
+            "description": "PAN is mandatory. Select the PAN image/PDF, upload it, then copy response data.url into documentUrl of Vendor > Verify PAN."
+          }
+        },
+        {
+          "name": "Upload KYC Aadhaar Card (Required)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{vendorAccessToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": [] },
+                { "key": "purpose", "value": "kyc-aadhaar", "type": "text" },
+                { "key": "name", "value": "aadhaar-card", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/uploads/file",
+              "host": ["{{baseUrl}}"],
+              "path": ["uploads", "file"]
+            },
+            "description": "Aadhaar is mandatory. Select the Aadhaar image/PDF, upload it, then copy response data.url into documentUrl of Vendor > Initiate Aadhaar Verification."
+          }
+        },
+        {
+          "name": "Upload KYC GST Certificate (Optional)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{vendorAccessToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": [] },
+                { "key": "purpose", "value": "kyc-gst", "type": "text" },
+                { "key": "name", "value": "gst-certificate", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/uploads/file",
+              "host": ["{{baseUrl}}"],
+              "path": ["uploads", "file"]
+            },
+            "description": "GST is optional. If supplied, upload the certificate and copy response data.url into documentUrl of Vendor > Verify GSTIN."
+          }
+        },
+        {
+          "name": "Upload KYC CIN Certificate (Optional)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{vendorAccessToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": [] },
+                { "key": "purpose", "value": "kyc-cin", "type": "text" },
+                { "key": "name", "value": "cin-certificate", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/uploads/file",
+              "host": ["{{baseUrl}}"],
+              "path": ["uploads", "file"]
+            },
+            "description": "CIN is optional. If supplied, upload the certificate and copy response data.url into documentUrl of Vendor > Verify CIN."
+          }
+        },
+        {
           "name": "Upload Lead PDF/Document",
           "request": {
             "method": "POST",
@@ -922,7 +1022,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"number\": \"ABCDE1234F\"\n}"
+              "raw": "{\n  \"number\": \"ABCDE1234F\",\n  \"documentUrl\": \"https://res.cloudinary.com/demo/image/upload/pan-card.jpg\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/vendor/kyc/verify/pan",
@@ -950,7 +1050,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"number\": \"29ABCDE1234F1Z5\"\n}"
+              "raw": "{\n  \"number\": \"29ABCDE1234F1Z5\",\n  \"documentUrl\": \"https://res.cloudinary.com/demo/image/upload/gst-certificate.jpg\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/vendor/kyc/verify/gstin",
@@ -978,7 +1078,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"number\": \"U12345MH2015PTC123456\"\n}"
+              "raw": "{\n  \"number\": \"U12345MH2015PTC123456\",\n  \"documentUrl\": \"https://res.cloudinary.com/demo/image/upload/cin-certificate.jpg\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/vendor/kyc/verify/cin",
@@ -1021,7 +1121,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"number\": \"123456789012\"\n}"
+              "raw": "{\n  \"number\": \"123456789012\",\n  \"documentUrl\": \"https://res.cloudinary.com/demo/image/upload/aadhaar-card.jpg\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/vendor/kyc/verify/aadhaar/initiate",
@@ -4832,7 +4932,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"fullName\": \"Ravi\",\n  \"email\": \"test@gmail.com\",\n  \"mobileNumber\": \"9043542343\",\n  \"weddingCity\": \"Noida\",\n  \"weddingDate\": \"2026-10-31\",\n  \"servicesRequired\": \"All services\",\n  \"message\": \"\"\n}"
+              "raw": "{\n  \"name\": \"Ravi\",\n  \"phone\": \"9043542343\",\n  \"email\": \"test@gmail.com\",\n  \"message\": \"I would like more information about your services.\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/contact-us",

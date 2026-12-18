@@ -113,7 +113,7 @@ export const upsertKycDocument = async ({
   thirdPartyVerifiedAt,
   thirdPartyResponse,
 }) => {
-  const data = {
+  const createData = {
     documentNumber: documentNumber ?? null,
     documentUrl: documentUrl ?? null,
     thirdPartyVerified: Boolean(thirdPartyVerified),
@@ -121,13 +121,28 @@ export const upsertKycDocument = async ({
     thirdPartyVerifiedAt: thirdPartyVerifiedAt ?? null,
     thirdPartyResponse: thirdPartyResponse ?? null,
   };
+  const updateData = {
+    ...(documentNumber !== undefined && { documentNumber }),
+    ...(documentUrl !== undefined && { documentUrl }),
+    ...(thirdPartyVerified !== undefined && { thirdPartyVerified: Boolean(thirdPartyVerified) }),
+    ...(thirdPartyProvider !== undefined && { thirdPartyProvider }),
+    ...(thirdPartyVerifiedAt !== undefined && { thirdPartyVerifiedAt }),
+    ...(thirdPartyResponse !== undefined && { thirdPartyResponse }),
+  };
   return prisma.vendorKycDocument.upsert({
     where: { vendorUserId_type: { vendorUserId, type } },
-    create: { vendorUserId, type, ...data },
-    update: data,
+    create: { vendorUserId, type, ...createData },
+    update: updateData,
     select: DOC_SELECT,
   });
 };
+
+export const updateKycDocumentUrl = ({ vendorUserId, type, documentUrl }) =>
+  prisma.vendorKycDocument.update({
+    where: { vendorUserId_type: { vendorUserId, type } },
+    data: { documentUrl },
+    select: DOC_SELECT,
+  });
 
 /**
  * Finalize the parked Aadhaar verification — flips thirdPartyVerified from

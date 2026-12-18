@@ -413,7 +413,7 @@ Flow:
 3. Cloudinary public ID generate hota hai.
 4. Image `image` resource aur PDF `raw` resource ke roop mein upload hoti hai.
 5. Secure URL frontend ko return hota hai.
-6. Frontend URL ko relevant KYC/listing/application payload mein bhejta hai.
+6. KYC mein frontend returned `data.url` ko `documentUrl` ke naam se verify API mein document number ke saath bhejta hai.
 
 Anonymous upload rate limited hai. Authenticated overwrite-style naming sirf allowed cases mein honor hoti hai.
 
@@ -445,7 +445,16 @@ POST /vendor/kyc/verify/aadhaar/initiate
 POST /vendor/kyc/verify/aadhaar/complete
 ```
 
-PAN third-party verified hona KYC submission ke liye mandatory hai. GSTIN/CIN format validation aur document review support karte hain. Aadhaar flow session/redirect ke through complete hota hai.
+PAN aur Aadhaar dono mandatory hain: dono ka number, uploaded Cloudinary image URL aur successful verification final KYC submission se pehle required hai. GSTIN aur CIN optional hain; agar vendor add karta hai to pehle image upload karke returned URL aur number verify API mein bhejega. Aadhaar flow session/redirect ke through complete hota hai.
+
+Frontend ka document flow:
+
+1. User document image select karta hai.
+2. `POST /uploads/file` ko `multipart/form-data` mein `file`, relevant `purpose` (`kyc-pan`, `kyc-aadhaar`, `kyc-gst`, `kyc-cin`) aur optional stable `name` bhejte hain.
+3. Upload response ka `data.url` Cloudinary link hota hai.
+4. User **Verify** click karta hai; frontend `{ number, documentUrl: data.url }` relevant verify endpoint ko bhejta hai.
+5. Backend number verify/validate karke number aur Cloudinary URL `VendorKycDocument` mein save karta hai.
+6. Aadhaar ke initiate ke baad DigiLocker complete API bhi call hoti hai. PAN aur Aadhaar complete hone ke baad hi final `POST /vendor/kyc` accept hoga.
 
 KYC provider environment ke hisaab se STUB ya Surepass module hota hai. Current Surepass provider code mein bypass behavior configured ho sakta hai, isliye production rollout se pehle provider mode verify karna zaruri hai.
 

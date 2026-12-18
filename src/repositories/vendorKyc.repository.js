@@ -48,10 +48,6 @@ const DOC_SELECT = {
   verifiedAt: true,
   verifiedByAdminId: true,
   notes: true,
-  thirdPartyVerified: true,
-  thirdPartyProvider: true,
-  thirdPartyVerifiedAt: true,
-  thirdPartyResponse: true,  // needed so /aadhaar/complete can read providerClientId
   createdAt: true,
   updatedAt: true,
 };
@@ -84,6 +80,30 @@ export const findVendorAccessState = (userId) => prisma.vendorProfile.findUnique
     user: { select: { isActive: true } },
   },
 });
+
+export const saveDocumentForManualReview = ({ vendorUserId, type, number, documentUrl }) =>
+  prisma.vendorKycDocument.upsert({
+    where: { vendorUserId_type: { vendorUserId, type } },
+    create: {
+      vendorUserId,
+      type,
+      documentNumber: number,
+      documentUrl,
+    },
+    update: {
+      documentNumber: number,
+      documentUrl,
+      isVerified: false,
+      verifiedAt: null,
+      verifiedByAdminId: null,
+      notes: null,
+      thirdPartyVerified: false,
+      thirdPartyProvider: null,
+      thirdPartyVerifiedAt: null,
+      thirdPartyResponse: null,
+    },
+    select: DOC_SELECT,
+  });
 
 /**
  * Fetch a single KYC document row by (vendorUserId, type). Used by the verify
@@ -171,9 +191,8 @@ export const markAadhaarVerified = async ({ vendorUserId }) => {
  * Vendor submits or resubmits the company-level fields. Documents are NOT
  * touched here — they're managed independently via the verify endpoints.
  *
- * Transactionally upserts the KYC row, resets review fields on resubmission,
- * and changes VendorProfile.kycStatus to SUBMITTED. The User remains active;
- * KYC-aware middleware gates marketplace and commerce actions.
+ * Transactionally saves the form and documents, resets prior review fields,
+ * and changes VendorProfile.kycStatus to SUBMITTED.
  */
 export const upsertKycAndMarkSubmitted = async ({ vendorUserId, kyc, categoryIds }) => {
   return prisma.$transaction(async (tx) => {
@@ -205,12 +224,12 @@ export const upsertKycAndMarkSubmitted = async ({ vendorUserId, kyc, categoryIds
       select: { userId: true, kycStatus: true, updatedAt: true },
     });
 
-    const documents = await tx.vendorKycDocument.findMany({
+    const savedDocuments = await tx.vendorKycDocument.findMany({
       where: { vendorUserId },
       select: DOC_SELECT,
     });
 
-    return { kyc: { ...mapKycServices(created), documents }, profile };
+    return { kyc: { ...mapKycServices(created), documents: savedDocuments }, profile };
   });
 };
 
@@ -231,6 +250,14 @@ export const approveKyc = async ({ vendorUserId, adminId }) => {
       where: { userId: vendorUserId },
       data: { kycStatus: 'APPROVED' },
       select: { userId: true, kycStatus: true, updatedAt: true },
+    });
+    await tx.vendorKycDocument.updateMany({
+      where: { vendorUserId },
+      data: {
+        isVerified: true,
+        verifiedAt: new Date(),
+        verifiedByAdminId: adminId,
+      },
     });
     const user = await tx.user.findUnique({
       where: { id: vendorUserId },

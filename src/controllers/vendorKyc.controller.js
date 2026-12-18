@@ -25,79 +25,23 @@ export const submitMyKyc = asyncHandler(async (req, res) => {
   });
 });
 
-// --- Vendor-scoped per-document verification ---
-
-export const verifyPan = asyncHandler(async (req, res) => {
-  const data = await kycService.verifyPan({
+const saveDocument = (type, label) => asyncHandler(async (req, res) => {
+  const data = await kycService.saveDocumentForManualReview({
     vendorUserId: req.user.id,
+    type,
     number: req.body.number,
     documentUrl: req.body.documentUrl,
   });
   return sendSuccess(res, {
-    statusCode: 200,
-    message: data.alreadyVerified
-      ? 'PAN is already verified.'
-      : 'PAN verified successfully.',
+    message: `${label} saved. Admin will verify it during KYC review.`,
     data,
   });
 });
 
-export const verifyGstin = asyncHandler(async (req, res) => {
-  const data = await kycService.verifyGstin({
-    vendorUserId: req.user.id,
-    number: req.body.number,
-    documentUrl: req.body.documentUrl,
-  });
-  return sendSuccess(res, {
-    statusCode: 200,
-    message: data.alreadyVerified
-      ? 'GSTIN is already saved.'
-      : 'GSTIN saved. Admin will verify the uploaded certificate.',
-    data,
-  });
-});
-
-export const verifyCin = asyncHandler(async (req, res) => {
-  const data = await kycService.verifyCin({
-    vendorUserId: req.user.id,
-    number: req.body.number,
-    documentUrl: req.body.documentUrl,
-  });
-  return sendSuccess(res, {
-    statusCode: 200,
-    message: data.alreadyVerified
-      ? 'CIN is already saved.'
-      : 'CIN saved. Admin will verify the uploaded certificate.',
-    data,
-  });
-});
-
-export const initiateAadhaarVerification = asyncHandler(async (req, res) => {
-  const data = await kycService.initiateAadhaarVerification({
-    vendorUserId: req.user.id,
-    number: req.body.number,
-    documentUrl: req.body.documentUrl,
-  });
-  return sendSuccess(res, {
-    statusCode: 200,
-    message: data.alreadyVerified
-      ? 'Aadhaar is already verified.'
-      : 'DigiLocker verification initiated. Open the redirect URL to complete it.',
-    data,
-  });
-});
-
-export const completeAadhaarVerification = asyncHandler(async (req, res) => {
-  const data = await kycService.completeAadhaarVerification({
-    vendorUserId: req.user.id,
-    sessionId: req.body.sessionId,
-  });
-  return sendSuccess(res, {
-    statusCode: 200,
-    message: 'Aadhaar verified successfully.',
-    data,
-  });
-});
+export const savePan = saveDocument('PAN', 'PAN');
+export const saveAadhaar = saveDocument('AADHAR', 'Aadhaar');
+export const saveGstin = saveDocument('GSTIN', 'GSTIN');
+export const saveCin = saveDocument('CIN', 'CIN');
 
 // --- Admin-scoped handlers ---
 

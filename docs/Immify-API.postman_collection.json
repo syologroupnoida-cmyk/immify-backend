@@ -995,7 +995,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"companyName\": \"Acme Travels\",\n  \"businessName\": \"Acme Travels Pvt Ltd\",\n  \"companyType\": \"PVT_LTD\",\n  \"companySince\": 2015,\n  \"teamSize\": 12,\n  \"country\": \"India\",\n  \"officeAddress\": \"123 MG Road\",\n  \"officeCity\": \"Bengaluru\",\n  \"officeState\": \"Karnataka\",\n  \"services\": [\"{{serviceCategoryId}}\"],\n  \"destinations\": [\"Goa\", \"Kerala\"],\n  \"dailyLeadRequirement\": 5,\n  \"profileUrl\": \"https://acmetravels.example.com\",\n  \"referralSource\": \"GOOGLE\",\n  \"marketplaceWorked\": false,\n  \"agreeTerms\": true,\n  \"declareTrue\": true,\n  \"panNumber\": \"ABCDE1234F\"\n}"
+              "raw": "{\n  \"companyName\": \"Acme Travels\",\n  \"businessName\": \"Acme Travels Pvt Ltd\",\n  \"companyType\": \"PVT_LTD\",\n  \"companySince\": 2015,\n  \"teamSize\": 12,\n  \"country\": \"India\",\n  \"officeAddress\": \"123 MG Road\",\n  \"officeCity\": \"Bengaluru\",\n  \"officeState\": \"Karnataka\",\n  \"services\": [\"{{serviceCategoryId}}\"],\n  \"destinations\": [\"Goa\", \"Kerala\"],\n  \"dailyLeadRequirement\": 5,\n  \"profileUrl\": \"https://acmetravels.example.com\",\n  \"referralSource\": \"GOOGLE\",\n  \"marketplaceWorked\": false,\n  \"agreeTerms\": true,\n  \"declareTrue\": true\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/vendor/kyc",
@@ -1007,164 +1007,75 @@
                 "kyc"
               ]
             },
-            "description": "Allowed for PENDING or REJECTED KYC. Submission keeps login/refresh sessions active and moves the vendor to a limited AWAITING_APPROVAL dashboard."
+            "description": "Allowed for PENDING or REJECTED KYC after PAN and Aadhaar have been saved. Admin reviews all documents manually."
           }
         },
         {
-          "name": "Verify PAN",
+          "name": "Save PAN for Manual Review",
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"number\": \"ABCDE1234F\",\n  \"documentUrl\": \"https://res.cloudinary.com/demo/image/upload/pan-card.jpg\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/vendor/kyc/verify/pan",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "vendor",
-                "kyc",
-                "verify",
-                "pan"
-              ]
-            }
+              "host": ["{{baseUrl}}"],
+              "path": ["vendor", "kyc", "verify", "pan"]
+            },
+            "description": "Saves PAN number and document for manual admin review. No third-party verification."
           }
         },
         {
-          "name": "Verify GSTIN",
+          "name": "Save Aadhaar for Manual Review",
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"number\": \"123456789012\",\n  \"documentUrl\": \"https://res.cloudinary.com/demo/image/upload/aadhaar-card.jpg\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/vendor/kyc/verify/aadhaar",
+              "host": ["{{baseUrl}}"],
+              "path": ["vendor", "kyc", "verify", "aadhaar"]
+            },
+            "description": "Saves Aadhaar number and document for manual admin review. No OTP or DigiLocker."
+          }
+        },
+        {
+          "name": "Save GSTIN for Manual Review",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"number\": \"29ABCDE1234F1Z5\",\n  \"documentUrl\": \"https://res.cloudinary.com/demo/image/upload/gst-certificate.jpg\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/vendor/kyc/verify/gstin",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "vendor",
-                "kyc",
-                "verify",
-                "gstin"
-              ]
-            }
+              "host": ["{{baseUrl}}"],
+              "path": ["vendor", "kyc", "verify", "gstin"]
+            },
+            "description": "Saves GSTIN and certificate for manual admin review."
           }
         },
         {
-          "name": "Verify CIN",
+          "name": "Save CIN for Manual Review",
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"number\": \"U12345MH2015PTC123456\",\n  \"documentUrl\": \"https://res.cloudinary.com/demo/image/upload/cin-certificate.jpg\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/vendor/kyc/verify/cin",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "vendor",
-                "kyc",
-                "verify",
-                "cin"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Initiate Aadhaar Verification",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (pm.response.code < 300) {",
-                  "  const json = pm.response.json();",
-                  "  const data = json.data || {};",
-                  "  if (data.sessionId) pm.environment.set('aadhaarSessionId', data.sessionId);",
-                  "}"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"number\": \"123456789012\",\n  \"documentUrl\": \"https://res.cloudinary.com/demo/image/upload/aadhaar-card.jpg\"\n}"
+              "host": ["{{baseUrl}}"],
+              "path": ["vendor", "kyc", "verify", "cin"]
             },
-            "url": {
-              "raw": "{{baseUrl}}/vendor/kyc/verify/aadhaar/initiate",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "vendor",
-                "kyc",
-                "verify",
-                "aadhaar",
-                "initiate"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Complete Aadhaar Verification",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"sessionId\": \"{{aadhaarSessionId}}\"\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/vendor/kyc/verify/aadhaar/complete",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "vendor",
-                "kyc",
-                "verify",
-                "aadhaar",
-                "complete"
-              ]
-            }
+            "description": "Saves CIN and certificate for manual admin review."
           }
         }
       ]

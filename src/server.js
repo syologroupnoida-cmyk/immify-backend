@@ -5,7 +5,6 @@ import { env, isProduction } from './config/env.js';
 import { connectDatabase, disconnectDatabase } from './config/db.js';
 import { printRequestLogHeader } from './middlewares/requestLogger.middleware.js';
 import { verifyMailTransport } from './services/mail/index.js';
-import { logKycVerificationMode } from './services/vendorKyc/documentVerification.service.js';
 import { verifyAccessToken } from './utils/jwt.js';
 import { setSocketServer } from './services/socket/index.js';
 
@@ -42,7 +41,6 @@ setSocketServer(io);
 const start = async () => {
   await connectDatabase();
   await verifyMailTransport();
-  logKycVerificationMode();
   // Bind to 0.0.0.0 so requests from Nginx (or any external source) reach us.
   // Binding to the default (localhost/127.0.0.1) would block all non-local
   // connections — fine for dev, broken behind a reverse proxy.

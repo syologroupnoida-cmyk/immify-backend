@@ -112,12 +112,11 @@ Vendor login `PENDING`, `SUBMITTED`, `REJECTED`, aur `APPROVED` KYC states mein 
 |---|---|---|
 | GET | `/vendor/ping` | — |
 | GET | `/vendor/kyc` | — current KYC status + documents |
-| POST | `/vendor/kyc` | Full KYC wizard payload — requires PAN and Aadhaar number, Cloudinary image URL, and successful verification |
-| POST | `/vendor/kyc/verify/pan` | `{ number, documentUrl }` — mandatory document |
-| POST | `/vendor/kyc/verify/gstin` | `{ number, documentUrl }` — optional; format-only, admin verifies certificate manually |
-| POST | `/vendor/kyc/verify/cin` | `{ number, documentUrl }` — optional; format-only |
-| POST | `/vendor/kyc/verify/aadhaar/initiate` | `{ number, documentUrl }` — mandatory; returns a DigiLocker redirect URL + `sessionId` |
-| POST | `/vendor/kyc/verify/aadhaar/complete` | `{ sessionId }` |
+| POST | `/vendor/kyc/verify/pan` | `{ number, documentUrl }` — saves PAN for manual admin review |
+| POST | `/vendor/kyc/verify/aadhaar` | `{ number, documentUrl }` — saves Aadhaar for manual admin review |
+| POST | `/vendor/kyc/verify/gstin` | `{ number, documentUrl }` — saves GSTIN for manual admin review |
+| POST | `/vendor/kyc/verify/cin` | `{ number, documentUrl }` — saves CIN for manual admin review |
+| POST | `/vendor/kyc` | Submits the KYC form after PAN and Aadhaar number/image have been saved; no third-party verification |
 | GET | `/vendor/offerings` | — |
 | PUT | `/vendor/offerings` | `{ categoryIds: string[] }`; global leads match these categories |
 | GET | `/vendor/leads/marketplace` | Query: `categoryId?, serviceId?, take?, skip?` |

@@ -5,11 +5,10 @@ import * as kycController from '../../controllers/vendorKyc.controller.js';
 import { requireKycEditable } from '../../middlewares/kyc.middleware.js';
 import {
   submitKycSchema,
-  verifyPanSchema,
-  verifyGstinSchema,
-  verifyCinSchema,
-  aadhaarInitiateSchema,
-  aadhaarCompleteSchema,
+  savePanDocumentSchema,
+  saveAadhaarDocumentSchema,
+  saveGstinDocumentSchema,
+  saveCinDocumentSchema,
 } from '../../validators/vendorKyc.validator.js';
 
 const router = Router();
@@ -21,48 +20,13 @@ router.get('/ping', (req, res) =>
   }),
 );
 
-// ---- KYC status + final submission ----
+// PAN and Aadhaar documents are submitted here and reviewed manually by an admin.
 router.get('/kyc', kycController.getMyKycStatus);
 router.post('/kyc', requireKycEditable, validateRequest(submitKycSchema), kycController.submitMyKyc);
 
-// ---- Per-document verification (real-time during the wizard) ----
-router.post(
-  '/kyc/verify/pan',
-  requireKycEditable,
-  validateRequest(verifyPanSchema),
-  kycController.verifyPan,
-);
-// GSTIN + CIN: format-only validation (no third-party API call, no credits used).
-// Admin manually verifies the uploaded certificate during KYC review.
-router.post(
-  '/kyc/verify/gstin',
-  requireKycEditable,
-  validateRequest(verifyGstinSchema),
-  kycController.verifyGstin,
-);
-router.post(
-  '/kyc/verify/cin',
-  requireKycEditable,
-  validateRequest(verifyCinSchema),
-  kycController.verifyCin,
-);
-
-// ---- Aadhaar — DigiLocker-backed verification ----
-// `initiate` returns a DigiLocker SDK URL; the frontend opens it. After the
-// user finishes verification on DigiLocker (UIDAI OTP happens there), they
-// are redirected back to the Immify frontend callback page which fires
-// `complete` to pull the verified Aadhaar data from Surepass.
-router.post(
-  '/kyc/verify/aadhaar/initiate',
-  requireKycEditable,
-  validateRequest(aadhaarInitiateSchema),
-  kycController.initiateAadhaarVerification,
-);
-router.post(
-  '/kyc/verify/aadhaar/complete',
-  requireKycEditable,
-  validateRequest(aadhaarCompleteSchema),
-  kycController.completeAadhaarVerification,
-);
+router.post('/kyc/verify/pan', requireKycEditable, validateRequest(savePanDocumentSchema), kycController.savePan);
+router.post('/kyc/verify/aadhaar', requireKycEditable, validateRequest(saveAadhaarDocumentSchema), kycController.saveAadhaar);
+router.post('/kyc/verify/gstin', requireKycEditable, validateRequest(saveGstinDocumentSchema), kycController.saveGstin);
+router.post('/kyc/verify/cin', requireKycEditable, validateRequest(saveCinDocumentSchema), kycController.saveCin);
 
 export default router;

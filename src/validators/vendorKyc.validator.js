@@ -134,60 +134,41 @@ export const submitKycSchema = z
     // ---- Document fields (paired number + URL per doc) ----
     panNumber: optionalTrimmed(20, 'PAN number'),
     panDocument: optionalUrl,
-
-    aadharNumber: optionalTrimmed(20, 'Aadhar number'),
+    aadharNumber: optionalTrimmed(20, 'Aadhaar number'),
     aadharDocument: optionalUrl,
   })
   .passthrough();
 
-// ---- Per-document verification schemas ----
-const docNumberField = (label, max = 30) =>
-  z
-    .string({ required_error: `${label} is required` })
-    .trim()
-    .toUpperCase()
-    .min(2, `${label} is too short`)
-    .max(max, `${label} is too long`);
+const documentUrl = z.string().trim().url('documentUrl must be a valid URL').max(500);
 
-const documentUrlField = z
-  .string({ required_error: 'Cloudinary document URL is required' })
-  .trim()
-  .url('documentUrl must be a valid URL')
-  .max(500, 'documentUrl must not exceed 500 characters');
+export const savePanDocumentSchema = z.object({
+  number: z.string().trim().toUpperCase().regex(
+    /^[A-Z]{5}[0-9]{4}[A-Z]$/,
+    'PAN must be 5 letters, 4 digits, and 1 letter',
+  ),
+  documentUrl,
+}).strict();
 
-export const verifyPanSchema = z
-  .object({ number: docNumberField('PAN', 10), documentUrl: documentUrlField })
-  .strict();
+export const saveAadhaarDocumentSchema = z.object({
+  number: z.string().trim().regex(/^[0-9]{12}$/, 'Aadhaar must be 12 digits'),
+  documentUrl,
+}).strict();
 
-export const verifyGstinSchema = z
-  .object({ number: docNumberField('GSTIN', 15), documentUrl: documentUrlField })
-  .strict();
+export const saveGstinDocumentSchema = z.object({
+  number: z.string().trim().toUpperCase().regex(
+    /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/,
+    'GSTIN format is invalid',
+  ),
+  documentUrl,
+}).strict();
 
-export const verifyCinSchema = z
-  .object({ number: docNumberField('CIN', 21), documentUrl: documentUrlField })
-  .strict();
-
-export const aadhaarInitiateSchema = z
-  .object({
-    number: z
-      .string({ required_error: 'Aadhaar number is required' })
-      .trim()
-      .regex(/^[0-9]{12}$/, 'Aadhaar must be 12 digits'),
-    documentUrl: documentUrlField,
-  })
-  .strict();
-
-// The OTP is collected + validated on DigiLocker (outside our app), so the
-// frontend only needs to POST the sessionId. The backend uses that to look
-// up the parked Surepass client_id and fetch the verified Aadhaar details.
-export const aadhaarCompleteSchema = z
-  .object({
-    sessionId: z
-      .string({ required_error: 'sessionId is required' })
-      .trim()
-      .min(8, 'sessionId is invalid'),
-  })
-  .strict();
+export const saveCinDocumentSchema = z.object({
+  number: z.string().trim().toUpperCase().regex(
+    /^[A-Z][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}$/,
+    'CIN format is invalid',
+  ),
+  documentUrl,
+}).strict();
 
 export const rejectKycSchema = z
   .object({

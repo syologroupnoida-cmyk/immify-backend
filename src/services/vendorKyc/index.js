@@ -15,26 +15,10 @@ import {
 // to the same URL — change once when the frontend route changes.
 const VENDOR_LOGIN_URL = `${env.FRONTEND_URL}/vendor/login`;
 
-/**
- * Strip the fat `thirdPartyResponse` JSONB blob before sending to clients.
- * Vendors/admins don't need the raw Surepass payload (~5-10KB per doc). The
- * summary fields stay (verified flag, provider, timestamp).
- */
-const stripInternalDocFields = (documents) =>
-  (documents ?? []).map(({ thirdPartyResponse, ...rest }) => rest);
-
-export {
-  verifyPan,
-  verifyGstin,
-  verifyCin,
-  initiateAadhaarVerification,
-  completeAadhaarVerification,
-} from './documentVerification.service.js';
-
 const buildVendorKycView = (profile) => ({
   kycStatus: profile.kycStatus,
   kyc: profile.kyc ?? null,
-  documents: stripInternalDocFields(profile.documents),
+  documents: profile.documents ?? [],
   approval: buildApprovalSummary(profile.kycStatus),
 });
 
@@ -135,6 +119,9 @@ export const getMyKycStatus = async (vendorUserId) => {
   return buildVendorKycView(profile);
 };
 
+export const saveDocumentForManualReview = ({ vendorUserId, type, number, documentUrl }) =>
+  kycRepo.saveDocumentForManualReview({ vendorUserId, type, number, documentUrl });
+
 export const submitMyKyc = async ({ vendorUserId, payload }) => {
   const profile = await kycRepo.findVendorProfile(vendorUserId);
   if (!profile) {
@@ -159,10 +146,6 @@ export const submitMyKyc = async ({ vendorUserId, payload }) => {
     );
   }
 
-  // PAN and Aadhaar are mandatory. Each must have its number, uploaded
-  // Cloudinary URL, and successful verification before final submission.
-  // GSTIN and CIN remain optional; if supplied, their verify endpoints save
-  // the same number + URL pair for admin review.
   const requiredDocuments = [
     { type: 'PAN', label: 'PAN' },
     { type: 'AADHAR', label: 'Aadhaar' },
@@ -173,20 +156,15 @@ export const submitMyKyc = async ({ vendorUserId, payload }) => {
       const missing = [];
       if (!document?.documentNumber) missing.push('number');
       if (!document?.documentUrl) missing.push('image');
-      if (!document?.thirdPartyVerified) missing.push('verification');
-      return missing.length > 0 ? { type, label, missing } : null;
+      return missing.length ? { type, label, missing } : null;
     })
     .filter(Boolean);
 
-  if (incompleteDocuments.length > 0) {
-    throw new ApiError(
-      422,
-      'PAN and Aadhaar number, image, and verification are required before submitting KYC.',
-      {
-        code: 'REQUIRED_KYC_DOCUMENTS_INCOMPLETE',
-        documents: incompleteDocuments,
-      },
-    );
+  if (incompleteDocuments.length) {
+    throw new ApiError(422, 'PAN and Aadhaar number and image are required before submitting KYC.', {
+      code: 'REQUIRED_KYC_DOCUMENTS_INCOMPLETE',
+      documents: incompleteDocuments,
+    });
   }
 
   // `services` in the wizard payload is a list of ServiceCategory ids, not
@@ -227,12 +205,7 @@ export const submitMyKyc = async ({ vendorUserId, payload }) => {
 
 export const listKycForAdmin = async (query) => {
   const { items, total } = await kycRepo.listKycSubmissions(query);
-  // Strip the fat thirdPartyResponse from each item's documents.
-  const cleanItems = items.map((item) => ({
-    ...item,
-    documents: stripInternalDocFields(item.documents),
-  }));
-  return { items: cleanItems, total };
+  return { items, total };
 };
 
 // Allowed source states for /approve:

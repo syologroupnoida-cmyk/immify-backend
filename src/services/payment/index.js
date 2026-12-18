@@ -12,27 +12,41 @@ const idempotency = (key) => key || crypto.randomUUID();
 
 const notifyPaymentSucceeded = (result) => {
   if (!result?.fulfilled || !result.buyerUserId) return Promise.resolve(null);
+  const isSubscription = result.purpose === 'VENDOR_SUBSCRIPTION';
   return notifySafely({
     userId: result.buyerUserId,
     type: 'PAYMENT_STATUS_CHANGED',
-    title: 'Payment successful',
-    message: result.purpose === 'VENDOR_SUBSCRIPTION'
-      ? 'Your payment was successful and your subscription is active.'
-      : 'Your payment was successful and credits were added to your wallet.',
+    title: isSubscription ? 'Subscription activated' : 'Credits added',
+    message: isSubscription
+      ? 'Your Immify vendor subscription is now active.'
+      : 'Your purchased credits have been added to your Immify wallet.',
     actionUrl: `/vendor/payments/${result.orderId}`,
-    metadata: { orderId: result.orderId, orderNumber: result.orderNumber, status: result.status },
+    metadata: {
+      orderId: result.orderId,
+      orderNumber: result.orderNumber,
+      purpose: result.purpose,
+      status: result.status,
+    },
   });
 };
 
 const notifyPaymentFailed = (result, failureMessage) => {
   if (!result?.failed || !result.order?.buyerUserId) return Promise.resolve(null);
+  const isSubscription = result.order.purpose === 'VENDOR_SUBSCRIPTION';
   return notifySafely({
     userId: result.order.buyerUserId,
     type: 'PAYMENT_STATUS_CHANGED',
-    title: 'Payment failed',
-    message: failureMessage || 'Your payment could not be completed. Please try again.',
+    title: isSubscription ? 'Subscription payment failed' : 'Credit purchase failed',
+    message: failureMessage || (isSubscription
+      ? 'Your subscription payment could not be completed. Please try again.'
+      : 'Your credit purchase could not be completed. Please try again.'),
     actionUrl: `/vendor/payments/${result.order.id}`,
-    metadata: { orderId: result.order.id, orderNumber: result.order.orderNumber, status: 'PAYMENT_FAILED' },
+    metadata: {
+      orderId: result.order.id,
+      orderNumber: result.order.orderNumber,
+      purpose: result.order.purpose,
+      status: 'PAYMENT_FAILED',
+    },
   });
 };
 

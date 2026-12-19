@@ -1807,6 +1807,23 @@
           }
         },
         {
+          "name": "Get Dashboard Context",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vendor/dashboard-context",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vendor",
+                "dashboard-context"
+              ]
+            }
+          }
+        },
+        {
           "name": "Get Credit Wallet",
           "request": {
             "method": "GET",

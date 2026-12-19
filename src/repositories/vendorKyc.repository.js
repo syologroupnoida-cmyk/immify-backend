@@ -77,6 +77,8 @@ export const findVendorAccessState = (userId) => prisma.vendorProfile.findUnique
   where: { userId },
   select: {
     kycStatus: true,
+    vendorType: true,
+    creditBalance: true,
     user: { select: { isActive: true } },
   },
 });

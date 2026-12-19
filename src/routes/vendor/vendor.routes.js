@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { sendSuccess } from '../../utils/response.js';
 import { validateRequest } from '../../middlewares/validation.middleware.js';
 import * as kycController from '../../controllers/vendorKyc.controller.js';
+import * as dashboardController from '../../controllers/vendorDashboard.controller.js';
 import { requireKycEditable } from '../../middlewares/kyc.middleware.js';
 import {
   submitKycSchema,
@@ -12,6 +13,8 @@ import {
 } from '../../validators/vendorKyc.validator.js';
 
 const router = Router();
+
+router.get('/dashboard-context', dashboardController.getDashboardContext);
 
 router.get('/ping', (req, res) =>
   sendSuccess(res, {

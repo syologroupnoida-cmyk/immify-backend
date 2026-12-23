@@ -61,32 +61,45 @@ const publicOrder = (order) => ({
   } : null,
 });
 
+const checkoutResponse = (order, { attempt = order.attempts?.[0], reused = false } = {}) => {
+  const paymentRequired = Boolean(attempt) && !['FULFILLED', 'PAID'].includes(order.status);
+  const response = {
+    orderId: order.id,
+    orderNumber: order.orderNumber,
+    status: order.status,
+    paymentRequired,
+    reused,
+  };
+
+  if (!paymentRequired) return response;
+
+  const provider = getPaymentProvider(attempt.provider);
+  return {
+    ...response,
+    checkout: {
+      provider: attempt.provider,
+      publicKey: provider.publicKey,
+      providerOrderId: attempt.providerOrderId,
+      amountInPaise: order.totalInPaise,
+      currency: order.currency,
+    },
+  };
+};
+
 const existingCheckout = (order) => {
   const attempt = order.attempts?.[0];
-  if (!attempt || order.status === 'FULFILLED') return { order: publicOrder(order), paymentRequired: false, reused: true };
-  const provider = getPaymentProvider(attempt.provider);
-  return { order: publicOrder(order), paymentRequired: true, reused: true, checkout: {
-    provider: attempt.provider, publicKey: provider.publicKey, providerOrderId: attempt.providerOrderId,
-    amountInPaise: order.totalInPaise, currency: order.currency,
-  } };
+  return checkoutResponse(order, { attempt, reused: true });
 };
 
 const initiateProviderAttempt = async (order) => {
-  if (['FULFILLED', 'PAID'].includes(order.status)) return { order: publicOrder(order), paymentRequired: false };
+  if (['FULFILLED', 'PAID'].includes(order.status)) return checkoutResponse(order);
   const provider = getPaymentProvider();
   const providerOrder = await provider.createOrder({
     orderId: order.id, orderNumber: order.orderNumber, amountInPaise: order.totalInPaise,
     currency: order.currency, notes: { purpose: order.purpose },
   });
   const attempt = await repo.createAttempt({ orderId: order.id, provider: provider.name, providerOrder });
-  return {
-    order: { ...publicOrder(order), status: 'PAYMENT_PENDING', latestAttempt: {
-      id: attempt.id, provider: attempt.provider, status: attempt.status, providerOrderId: attempt.providerOrderId,
-    } },
-    paymentRequired: true,
-    checkout: { provider: provider.name, publicKey: provider.publicKey, providerOrderId: attempt.providerOrderId,
-      amountInPaise: order.totalInPaise, currency: order.currency },
-  };
+  return checkoutResponse({ ...order, status: 'PAYMENT_PENDING' }, { attempt });
 };
 
 export const checkoutSubscription = async ({ vendorUserId, payload }) => {

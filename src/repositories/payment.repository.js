@@ -6,6 +6,25 @@ const orderInclude = {
   creditPackPurchase: { include: { creditPack: true } },
 };
 
+const checkoutOrderSelect = {
+  id: true,
+  orderNumber: true,
+  purpose: true,
+  status: true,
+  totalInPaise: true,
+  currency: true,
+  attempts: {
+    orderBy: { createdAt: 'desc' },
+    take: 1,
+    select: {
+      id: true,
+      provider: true,
+      status: true,
+      providerOrderId: true,
+    },
+  },
+};
+
 export const listActiveCreditPacks = () => prisma.creditPack.findMany({
   where: { isActive: true }, orderBy: [{ displayOrder: 'asc' }, { createdAt: 'asc' }],
 });
@@ -27,7 +46,7 @@ export const createSubscriptionOrder = ({ vendorUserId, plan, autoRenew, idempot
   prisma.$transaction(async (tx) => {
     const existing = await tx.commerceOrder.findUnique({
       where: { buyerUserId_purpose_idempotencyKey: { buyerUserId: vendorUserId, purpose: 'VENDOR_SUBSCRIPTION', idempotencyKey } },
-      include: orderInclude,
+      select: checkoutOrderSelect,
     });
     if (existing) return { order: existing, reused: true };
 
@@ -51,7 +70,7 @@ export const createSubscriptionOrder = ({ vendorUserId, plan, autoRenew, idempot
         totalInPaise: total, currency: plan.currency, description: `Subscription: ${plan.name}`,
         metadata: { planId: plan.id, autoRenew }, idempotencyKey,
       },
-      include: orderInclude,
+      select: checkoutOrderSelect,
     });
     return { order, reused: false };
   }, { isolationLevel: 'Serializable' });
@@ -60,7 +79,7 @@ export const createCreditOrder = ({ vendorUserId, pack, idempotencyKey, orderNum
   prisma.$transaction(async (tx) => {
     const existing = await tx.commerceOrder.findUnique({
       where: { buyerUserId_purpose_idempotencyKey: { buyerUserId: vendorUserId, purpose: 'CREDIT_TOPUP', idempotencyKey } },
-      include: orderInclude,
+      select: checkoutOrderSelect,
     });
     if (existing) return { order: existing, reused: true };
     const purchase = await tx.creditPackPurchase.create({
@@ -74,7 +93,7 @@ export const createCreditOrder = ({ vendorUserId, pack, idempotencyKey, orderNum
         orderNumber, buyerUserId: vendorUserId, purpose: 'CREDIT_TOPUP', creditPackPurchaseId: purchase.id,
         subtotalInPaise: pack.priceInPaise, totalInPaise: pack.priceInPaise, currency: pack.currency,
         description: `Credit pack: ${pack.name}`, metadata: { creditPackId: pack.id, credits: pack.credits }, idempotencyKey,
-      }, include: orderInclude,
+      }, select: checkoutOrderSelect,
     });
     return { order, reused: false };
   }, { isolationLevel: 'Serializable' });

@@ -2951,9 +2951,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "if (pm.response.code < 300) {",
-                  "  const data=pm.response.json().data || {}; const order=data.order || {};",
-                  "  if (order.id) pm.environment.set('paymentOrderId', order.id);",
-                  "  if (order.latestAttempt && order.latestAttempt.providerOrderId) pm.environment.set('providerOrderId', order.latestAttempt.providerOrderId);",
+                  "  const data=pm.response.json().data || {};",
+                  "  if (data.orderId) pm.environment.set('paymentOrderId', data.orderId);",
+                  "  if (data.checkout && data.checkout.providerOrderId) pm.environment.set('providerOrderId', data.checkout.providerOrderId);",
                   "}"
                 ]
               }
@@ -4709,7 +4709,7 @@
         },
         {
           "name": "Vendor - Checkout Credit Pack",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code < 300) { const data=pm.response.json().data || {}; const order=data.order || {}; if (order.id) pm.environment.set('paymentOrderId', order.id); if (order.latestAttempt && order.latestAttempt.providerOrderId) pm.environment.set('providerOrderId', order.latestAttempt.providerOrderId); }"] } }],
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code < 300) { const data=pm.response.json().data || {}; if (data.orderId) pm.environment.set('paymentOrderId', data.orderId); if (data.checkout && data.checkout.providerOrderId) pm.environment.set('providerOrderId', data.checkout.providerOrderId); }"] } }],
           "request": {
             "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": { "mode": "raw", "raw": "{\n  \"creditPackId\": \"{{creditPackId}}\",\n  \"idempotencyKey\": \"credit-topup-demo-001\"\n}" },
@@ -4726,7 +4726,7 @@
         },
         {
           "name": "Retry Payment Order",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code < 300) { const data=pm.response.json().data || {}; const attempt=data.order && data.order.latestAttempt; if (attempt && attempt.providerOrderId) pm.environment.set('providerOrderId', attempt.providerOrderId); }"] } }],
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code < 300) { const data=pm.response.json().data || {}; if (data.checkout && data.checkout.providerOrderId) pm.environment.set('providerOrderId', data.checkout.providerOrderId); }"] } }],
           "request": { "method": "POST", "header": [], "url": { "raw": "{{baseUrl}}/payments/orders/{{paymentOrderId}}/retry", "host": ["{{baseUrl}}"], "path": ["payments", "orders", "{{paymentOrderId}}", "retry"] } }
         },
         {

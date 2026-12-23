@@ -34,16 +34,32 @@ export const listVendorPlans = async (vendorUserId) => {
     repo.getActiveSubscription(vendorUserId),
   ]);
   const currentPlanId = currentSub?.planId ?? null;
+  const currentDisplayOrder = currentSub?.plan.displayOrder ?? null;
   const enriched = items.map((plan) => {
     const isCurrentPlan = plan.id === currentPlanId;
-    const action = isCurrentPlan ? 'CURRENT_PLAN' : currentSub ? 'UPGRADE_NOW' : 'BUY';
+    let action = 'BUY';
+    let buttonLabel = 'Buy Now';
+
+    if (isCurrentPlan) {
+      action = 'CURRENT_PLAN';
+      buttonLabel = 'Current Plan';
+    } else if (currentSub && plan.displayOrder > currentDisplayOrder) {
+      action = 'UPGRADE_NOW';
+      buttonLabel = 'Upgrade Now';
+    } else if (currentSub && plan.displayOrder < currentDisplayOrder) {
+      action = 'DOWNGRADE';
+      buttonLabel = 'Downgrade';
+    } else if (currentSub) {
+      action = 'SWITCH_PLAN';
+      buttonLabel = 'Switch Plan';
+    }
 
     return {
       ...plan,
       isCurrentPlan,
       canPurchase: !isCurrentPlan,
       action,
-      buttonLabel: isCurrentPlan ? 'Current Plan' : currentSub ? 'Upgrade Now' : 'Buy Now',
+      buttonLabel,
     };
   });
 

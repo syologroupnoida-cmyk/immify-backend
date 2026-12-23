@@ -126,7 +126,7 @@ Vendor login `PENDING`, `SUBMITTED`, `REJECTED`, aur `APPROVED` KYC states mein 
 | GET | `/vendor/leads/purchased/:leadId` | Full contact data for owning purchaser |
 | GET | `/vendor/credits` | Current balance and latest 50 ledger entries |
 | POST | `/vendor/subscriptions/checkout` | `{ planId, autoRenew? }`; temporarily completes the purchase and activates the subscription immediately until payment-gateway integration |
-| GET | `/vendor/subscriptions/plans` | Active plans decorated for the logged-in vendor with `isCurrentPlan`, `canPurchase`, `action`, and `buttonLabel` |
+| GET | `/vendor/subscriptions/plans` | Active plans decorated for the logged-in vendor with `isCurrentPlan`, `canPurchase`, `action` (`BUY`, `CURRENT_PLAN`, `UPGRADE_NOW`, `DOWNGRADE`, or `SWITCH_PLAN`), and `buttonLabel`; tier direction follows `displayOrder` |
 | GET | `/vendor/subscriptions/entitlements` | Current active plan, allowed categories/services, package usage and remaining allowance |
 | GET | `/vendor/subscriptions` | Vendor subscription/payment history |
 | GET | `/vendor/subscriptions/:subscriptionId` | Vendor-owned subscription detail |

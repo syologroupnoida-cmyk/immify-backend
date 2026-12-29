@@ -1,0 +1,1026 @@
+Project Immify {
+  database_type: 'PostgreSQL'
+}
+
+// Physical database names from prisma/schema. Prisma generates client-side IDs and manages @updatedAt.
+
+Enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  VENDOR
+  CLIENT
+}
+
+Enum EmailOtpPurpose {
+  EMAIL_VERIFICATION
+  PHONE_VERIFICATION
+  PASSWORD_RESET
+  LOGIN_2FA
+  AADHAAR_VERIFICATION
+}
+
+Enum KycStatus {
+  PENDING
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+Enum AuthProvider {
+  LOCAL
+  GOOGLE
+  HYBRID
+}
+
+Enum CompanyType {
+  PROPRIETORSHIP
+  PARTNERSHIP
+  LLP
+  PVT_LTD
+  PUBLIC_LTD
+  OTHER
+}
+
+Enum ReferralSource {
+  REFERENCE
+  GOOGLE
+  SOCIAL_MEDIA
+  ADVERTISEMENT
+  OTHER
+}
+
+Enum KycDocumentType {
+  PAN
+  GSTIN
+  CIN
+  AADHAR
+  OTHER
+}
+
+Enum VendorType {
+  CONSULTANCY
+}
+
+Enum LeadType {
+  GLOBAL
+  DIRECT
+}
+
+Enum LeadStatus {
+  PENDING
+  VERIFIED
+  ACTIVE
+  REJECTED
+  EXPIRED
+  CLOSED
+}
+
+Enum LeadPurchaseStatus {
+  COMPLETED
+  REFUNDED
+}
+
+Enum CreditTransactionType {
+  PURCHASE
+  LEAD_UNLOCK
+  REFUND
+  ADMIN_ADJUSTMENT
+  JOINING_BONUS
+  SUBSCRIPTION_CREDIT
+}
+
+Enum PaymentProvider {
+  STUB
+  RAZORPAY
+  MANUAL
+}
+
+Enum PaymentPurpose {
+  VENDOR_SUBSCRIPTION
+  CREDIT_TOPUP
+}
+
+Enum CommerceOrderStatus {
+  CREATED
+  PAYMENT_PENDING
+  PAID
+  FULFILLED
+  PAYMENT_FAILED
+  CANCELLED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+Enum PaymentAttemptStatus {
+  CREATED
+  PENDING
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  CANCELLED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+Enum SubscriptionPlanStatus {
+  DRAFT
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+Enum VendorSubscriptionStatus {
+  PENDING_PAYMENT
+  ACTIVE
+  EXPIRED
+  CANCELLED
+  PAYMENT_FAILED
+}
+
+Enum SubscriptionPaymentStatus {
+  CREATED
+  PAID
+  FAILED
+  REFUNDED
+}
+
+Enum SubscriptionBillingPeriod {
+  MONTHLY
+  QUARTERLY
+  HALF_YEARLY
+  YEARLY
+}
+
+Enum ServiceListingReviewStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+}
+
+Enum JobListingReviewStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+}
+
+Enum JobApplicationStatus {
+  SUBMITTED
+  REVIEWING
+  SHORTLISTED
+  REJECTED
+  HIRED
+}
+
+Enum NotificationType {
+  KYC_SUBMITTED
+  KYC_APPROVED
+  KYC_REJECTED
+  LEAD_ASSIGNED
+  PAYMENT_STATUS_CHANGED
+}
+
+Enum RegistrationVerificationChannel {
+  EMAIL
+  PHONE
+}
+
+Enum ContactEnquiryStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+Table blogs {
+  "id" TEXT [pk, not null]
+  "slug" TEXT [not null]
+  "title" TEXT [not null]
+  "excerpt" TEXT [not null]
+  "category" TEXT [not null]
+  "readTime" TEXT [not null]
+  "image" TEXT [not null]
+  "content" TEXT[]
+  "isActive" BOOLEAN [not null, default: true]
+  "deletedAt" TIMESTAMP(3)
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  indexes {
+    "slug" [unique, name: 'blogs_slug_key']
+    "category" [name: 'blogs_category_idx']
+    ("isActive", "createdAt") [name: 'blogs_isActive_createdAt_idx']
+    "createdAt" [name: 'blogs_createdAt_idx']
+    "deletedAt" [name: 'blogs_deletedAt_idx']
+  }
+}
+
+Table contact_enquiries {
+  "id" TEXT [pk, not null]
+  "fullName" TEXT [not null]
+  "mobileNumber" TEXT [not null]
+  "email" TEXT [not null]
+  "message" TEXT [not null]
+  "status" ContactEnquiryStatus [not null, default: 'OPEN']
+  "adminNote" TEXT
+  "handledByAdminId" TEXT
+  "resolvedAt" TIMESTAMP(3)
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  indexes {
+    ("status", "createdAt") [name: 'contact_enquiries_status_createdAt_idx']
+    ("email", "createdAt") [name: 'contact_enquiries_email_createdAt_idx']
+    ("mobileNumber", "createdAt") [name: 'contact_enquiries_mobileNumber_createdAt_idx']
+  }
+}
+
+Table customer_profiles {
+  "userId" TEXT [pk, not null]
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+}
+
+Table email_otps {
+  "id" TEXT [pk, not null]
+  "userId" TEXT [not null]
+  "codeHash" TEXT [not null]
+  "purpose" EmailOtpPurpose [not null]
+  "expiresAt" TIMESTAMP(3) [not null]
+  "consumedAt" TIMESTAMP(3)
+  "attempts" INTEGER [not null, default: 0]
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    ("userId", "purpose") [name: 'email_otps_userId_purpose_idx']
+    "expiresAt" [name: 'email_otps_expiresAt_idx']
+  }
+}
+
+Table immigration_programs {
+  "id" TEXT [pk, not null]
+  "country" TEXT [not null]
+  "programNo" INTEGER [not null]
+  "category" TEXT [not null]
+  "programName" TEXT [not null]
+  "description" TEXT [not null]
+  "bestFor" TEXT [not null]
+  "eligibilityThemes" TEXT [not null]
+  "typicalDocuments" TEXT [not null]
+  "candidateJourney" TEXT [not null]
+  "familyOption" TEXT [not null]
+  "prLongTermPotential" TEXT [not null]
+  "vendorBasicInr" INTEGER [not null]
+  "vendorStandardInr" INTEGER [not null]
+  "vendorPremiumInr" INTEGER [not null]
+  "pricingNotes" TEXT [not null]
+  "leadPriority" TEXT [not null]
+  "officialPortalUrl" TEXT [not null]
+  "verificationStatus" TEXT [not null]
+  "isActive" BOOLEAN [not null, default: true]
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  indexes {
+    ("country", "programNo") [name: 'immigration_programs_country_programNo_idx']
+    "category" [name: 'immigration_programs_category_idx']
+    "leadPriority" [name: 'immigration_programs_leadPriority_idx']
+    ("isActive", "country") [name: 'immigration_programs_isActive_country_idx']
+    ("country", "programNo") [unique, name: 'immigration_programs_country_programNo_key']
+  }
+}
+
+Table imported_vendors {
+  "id" TEXT [pk, not null]
+  "companyName" TEXT [not null]
+  "category" TEXT [not null]
+  "websiteUrl" TEXT
+  "normalizedWebsite" TEXT
+  "phone" TEXT
+  "normalizedPhone" TEXT
+  "emails" TEXT[] [default: `ARRAY[]::TEXT[]`]
+  "address" TEXT
+  "city" TEXT
+  "state" TEXT
+  "pincode" TEXT
+  "rating" "double precision"
+  "reviewCount" INTEGER
+  "googleMapsUrl" TEXT
+  "googleCid" TEXT
+  "sourceKeyword" TEXT
+  "sourceLocation" TEXT
+  "sourceFingerprint" TEXT [not null]
+  "sourceRow" INTEGER
+  "validationIssues" TEXT[] [default: `ARRAY[]::TEXT[]`]
+  "isPublished" BOOLEAN [not null, default: false]
+  "importedByAdminId" TEXT [not null]
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  indexes {
+    "sourceFingerprint" [unique, name: 'imported_vendors_sourceFingerprint_key']
+    ("isPublished", "createdAt") [name: 'imported_vendors_isPublished_createdAt_idx']
+    "companyName" [name: 'imported_vendors_companyName_idx']
+    "category" [name: 'imported_vendors_category_idx']
+    "city" [name: 'imported_vendors_city_idx']
+    "state" [name: 'imported_vendors_state_idx']
+    "googleCid" [name: 'imported_vendors_googleCid_idx']
+    "normalizedPhone" [name: 'imported_vendors_normalizedPhone_idx']
+    "normalizedWebsite" [name: 'imported_vendors_normalizedWebsite_idx']
+  }
+}
+
+Table job_applications {
+  "id" TEXT [pk, not null]
+  "jobListingId" TEXT [not null]
+  "assignedVendorUserId" TEXT
+  "firstName" TEXT [not null]
+  "lastName" TEXT [not null]
+  "email" TEXT [not null]
+  "phone" TEXT [not null]
+  "currentLocation" TEXT
+  "yearsExperience" TEXT
+  "noticePeriod" TEXT
+  "coverLetter" TEXT
+  "linkedinUrl" TEXT
+  "portfolioUrl" TEXT
+  "resumeUrl" TEXT [not null]
+  "consentAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "status" JobApplicationStatus [not null, default: 'SUBMITTED']
+  "statusNote" TEXT
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  indexes {
+    ("assignedVendorUserId", "status", "createdAt") [name: 'job_applications_assignedVendorUserId_status_createdAt_idx']
+    ("jobListingId", "createdAt") [name: 'job_applications_jobListingId_createdAt_idx']
+    ("jobListingId", "email") [unique, name: 'job_applications_jobListingId_email_key']
+  }
+}
+
+Table job_listings {
+  "id" TEXT [pk, not null]
+  "vendorUserId" TEXT
+  "subscriptionId" TEXT
+  "country" TEXT [not null]
+  "cityRegion" TEXT [not null]
+  "title" TEXT [not null]
+  "industry" TEXT [not null]
+  "qualification" TEXT
+  "experience" TEXT
+  "indicativeSalary" TEXT
+  "employmentType" TEXT [not null]
+  "visaWorkPermit" TEXT
+  "sourceStatus" TEXT
+  "description" TEXT
+  "responsibilities" TEXT[] [default: `ARRAY[]::TEXT[]`]
+  "requiredSkills" TEXT[] [default: `ARRAY[]::TEXT[]`]
+  "vacancyCount" INTEGER [not null, default: 1]
+  "applicationEmail" TEXT
+  "applicationUrl" TEXT
+  "applicationDeadline" TIMESTAMP(3)
+  "dynamicData" JSONB
+  "reviewStatus" JobListingReviewStatus [not null, default: 'DRAFT']
+  "rejectionReason" TEXT
+  "submittedAt" TIMESTAMP(3)
+  "reviewedAt" TIMESTAMP(3)
+  "reviewedByAdminId" TEXT
+  "isPublished" BOOLEAN [not null, default: false]
+  "isVisible" BOOLEAN [not null, default: false]
+  "publishedAt" TIMESTAMP(3)
+  "expiresAt" TIMESTAMP(3)
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  indexes {
+    ("reviewStatus", "submittedAt") [name: 'job_listings_reviewStatus_submittedAt_idx']
+    ("isPublished", "isVisible", "publishedAt") [name: 'job_listings_isPublished_isVisible_publishedAt_idx']
+    ("country", "cityRegion", "industry") [name: 'job_listings_country_cityRegion_industry_idx']
+    ("vendorUserId", "createdAt") [name: 'job_listings_vendorUserId_createdAt_idx']
+    ("subscriptionId", "reviewStatus") [name: 'job_listings_subscriptionId_reviewStatus_idx']
+  }
+
+  checks {
+    `"vacancyCount" > 0` [name: 'job_listings_vacancy_count_check']
+  }
+}
+
+Table leads {
+  "id" TEXT [pk, not null]
+  "type" LeadType [not null, default: 'GLOBAL']
+  "status" LeadStatus [not null, default: 'PENDING']
+  "clientUserId" TEXT
+  "categoryId" TEXT [not null]
+  "serviceId" TEXT [not null]
+  "directVendorUserId" TEXT
+  "serviceListingId" TEXT
+  "firstName" TEXT [not null]
+  "lastName" TEXT
+  "email" TEXT [not null]
+  "phone" TEXT [not null]
+  "country" TEXT
+  "state" TEXT
+  "city" TEXT
+  "message" TEXT
+  "metadata" JSONB
+  "creditCost" INTEGER
+  "maxUnlocks" INTEGER
+  "unlockCount" INTEGER [not null, default: 0]
+  "reviewedByAdminId" TEXT
+  "reviewedAt" TIMESTAMP(3)
+  "activatedAt" TIMESTAMP(3)
+  "rejectedAt" TIMESTAMP(3)
+  "rejectionReason" TEXT
+  "expiresAt" TIMESTAMP(3)
+  "closedAt" TIMESTAMP(3)
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  indexes {
+    ("type", "status", "categoryId", "createdAt") [name: 'leads_type_status_categoryId_createdAt_idx']
+    ("type", "status", "serviceId", "createdAt") [name: 'leads_type_status_serviceId_createdAt_idx']
+    ("directVendorUserId", "status", "createdAt") [name: 'leads_directVendorUserId_status_createdAt_idx']
+    ("serviceListingId", "createdAt") [name: 'leads_serviceListingId_createdAt_idx']
+    ("clientUserId", "createdAt") [name: 'leads_clientUserId_createdAt_idx']
+    "expiresAt" [name: 'leads_expiresAt_idx']
+  }
+
+  checks {
+    `("type" = 'GLOBAL' AND "directVendorUserId" IS NULL) OR ("type" = 'DIRECT' AND "directVendorUserId" IS NOT NULL)` [name: 'leads_global_direct_target_check']
+    `"creditCost" IS NULL OR "creditCost" > 0` [name: 'leads_credit_cost_check']
+    `"type" <> 'GLOBAL' OR "status" <> 'ACTIVE' OR "creditCost" > 0` [name: 'leads_active_global_price_check']
+    `"maxUnlocks" IS NULL OR ("maxUnlocks" > 0 AND "unlockCount" >= 0 AND "unlockCount" <= "maxUnlocks")` [name: 'leads_unlock_limit_check']
+  }
+}
+
+Table lead_purchases {
+  "id" TEXT [pk, not null]
+  "leadId" TEXT [not null]
+  "vendorUserId" TEXT [not null]
+  "creditsSpent" INTEGER [not null]
+  "status" LeadPurchaseStatus [not null, default: 'COMPLETED']
+  "purchasedAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "refundedAt" TIMESTAMP(3)
+
+  indexes {
+    ("vendorUserId", "purchasedAt") [name: 'lead_purchases_vendorUserId_purchasedAt_idx']
+    ("leadId", "status") [name: 'lead_purchases_leadId_status_idx']
+    ("leadId", "vendorUserId") [unique, name: 'lead_purchases_leadId_vendorUserId_key']
+  }
+
+  checks {
+    `"creditsSpent" > 0` [name: 'lead_purchases_credits_check']
+  }
+}
+
+Table vendor_credit_transactions {
+  "id" TEXT [pk, not null]
+  "vendorUserId" TEXT [not null]
+  "leadPurchaseId" TEXT
+  "subscriptionId" TEXT
+  "creditPackPurchaseId" TEXT
+  "type" CreditTransactionType [not null]
+  "amount" INTEGER [not null]
+  "balanceAfter" INTEGER [not null]
+  "description" TEXT
+  "metadata" JSONB
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    "leadPurchaseId" [unique, name: 'vendor_credit_transactions_leadPurchaseId_key']
+    "subscriptionId" [unique, name: 'vendor_credit_transactions_subscriptionId_key']
+    "creditPackPurchaseId" [unique, name: 'vendor_credit_transactions_creditPackPurchaseId_key']
+    ("vendorUserId", "createdAt") [name: 'vendor_credit_transactions_vendorUserId_createdAt_idx']
+  }
+
+  checks {
+    `"balanceAfter" >= 0` [name: 'vendor_credit_balance_check']
+  }
+}
+
+Table notifications {
+  "id" TEXT [pk, not null]
+  "userId" TEXT [not null]
+  "type" NotificationType [not null]
+  "title" TEXT [not null]
+  "message" TEXT [not null]
+  "actionUrl" TEXT
+  "metadata" JSONB
+  "readAt" TIMESTAMP(3)
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    ("userId", "readAt", "createdAt") [name: 'notifications_userId_readAt_createdAt_idx']
+  }
+}
+
+Table commerce_orders {
+  "id" TEXT [pk, not null]
+  "orderNumber" TEXT [not null]
+  "buyerUserId" TEXT [not null]
+  "purpose" PaymentPurpose [not null]
+  "status" CommerceOrderStatus [not null, default: 'CREATED']
+  "subscriptionId" TEXT
+  "creditPackPurchaseId" TEXT
+  "subtotalInPaise" INTEGER [not null]
+  "discountInPaise" INTEGER [not null, default: 0]
+  "taxInPaise" INTEGER [not null, default: 0]
+  "totalInPaise" INTEGER [not null]
+  "currency" TEXT [not null, default: 'INR']
+  "description" TEXT
+  "metadata" JSONB [not null, default: '{}']
+  "idempotencyKey" TEXT [not null]
+  "paidAt" TIMESTAMP(3)
+  "fulfilledAt" TIMESTAMP(3)
+  "failedAt" TIMESTAMP(3)
+  "cancelledAt" TIMESTAMP(3)
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  indexes {
+    "orderNumber" [unique, name: 'commerce_orders_orderNumber_key']
+    "subscriptionId" [unique, name: 'commerce_orders_subscriptionId_key']
+    "creditPackPurchaseId" [unique, name: 'commerce_orders_creditPackPurchaseId_key']
+    ("buyerUserId", "status", "createdAt") [name: 'commerce_orders_buyerUserId_status_createdAt_idx']
+    ("purpose", "status") [name: 'commerce_orders_purpose_status_idx']
+    ("buyerUserId", "purpose", "idempotencyKey") [unique, name: 'commerce_orders_buyerUserId_purpose_idempotencyKey_key']
+  }
+
+  checks {
+    `"subtotalInPaise" >= 0 AND "discountInPaise" >= 0 AND "taxInPaise" >= 0 AND "totalInPaise" >= 0` [name: 'commerce_orders_amounts_check']
+  }
+}
+
+Table payment_attempts {
+  "id" TEXT [pk, not null]
+  "orderId" TEXT [not null]
+  "provider" PaymentProvider [not null]
+  "status" PaymentAttemptStatus [not null, default: 'CREATED']
+  "amountInPaise" INTEGER [not null]
+  "currency" TEXT [not null, default: 'INR']
+  "providerOrderId" TEXT
+  "providerPaymentId" TEXT
+  "providerSignature" TEXT
+  "failureCode" TEXT
+  "failureMessage" TEXT
+  "providerResponse" JSONB
+  "paidAt" TIMESTAMP(3)
+  "failedAt" TIMESTAMP(3)
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  indexes {
+    "providerOrderId" [unique, name: 'payment_attempts_providerOrderId_key']
+    "providerPaymentId" [unique, name: 'payment_attempts_providerPaymentId_key']
+    ("orderId", "status") [name: 'payment_attempts_orderId_status_idx']
+  }
+}
+
+Table payment_webhook_events {
+  "id" TEXT [pk, not null]
+  "provider" PaymentProvider [not null]
+  "providerEventId" TEXT [not null]
+  "eventType" TEXT [not null]
+  "signature" TEXT
+  "payload" JSONB [not null]
+  "processedAt" TIMESTAMP(3)
+  "errorMessage" TEXT
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    ("processedAt", "createdAt") [name: 'payment_webhook_events_processedAt_createdAt_idx']
+    ("provider", "providerEventId") [unique, name: 'payment_webhook_events_provider_providerEventId_key']
+  }
+}
+
+Table credit_packs {
+  "id" TEXT [pk, not null]
+  "name" TEXT [not null]
+  "slug" TEXT [not null]
+  "description" TEXT
+  "credits" INTEGER [not null]
+  "priceInPaise" INTEGER [not null]
+  "currency" TEXT [not null, default: 'INR']
+  "isActive" BOOLEAN [not null, default: true]
+  "displayOrder" INTEGER [not null, default: 0]
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  indexes {
+    "slug" [unique, name: 'credit_packs_slug_key']
+    ("isActive", "displayOrder") [name: 'credit_packs_isActive_displayOrder_idx']
+  }
+
+  checks {
+    `"credits" > 0 AND "priceInPaise" > 0` [name: 'credit_packs_values_check']
+  }
+}
+
+Table credit_pack_purchases {
+  "id" TEXT [pk, not null]
+  "vendorUserId" TEXT [not null]
+  "creditPackId" TEXT [not null]
+  "packNameSnapshot" TEXT [not null]
+  "creditsSnapshot" INTEGER [not null]
+  "priceInPaiseSnapshot" INTEGER [not null]
+  "currencySnapshot" TEXT [not null]
+  "fulfilledAt" TIMESTAMP(3)
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  indexes {
+    ("vendorUserId", "createdAt") [name: 'credit_pack_purchases_vendorUserId_createdAt_idx']
+  }
+}
+
+Table refresh_tokens {
+  "id" TEXT [pk, not null]
+  "token" TEXT [not null]
+  "userId" TEXT [not null]
+  "isRevoked" BOOLEAN [not null, default: false]
+  "expiresAt" TIMESTAMP(3) [not null]
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    "token" [unique, name: 'refresh_tokens_token_key']
+    "userId" [name: 'refresh_tokens_userId_idx']
+    "expiresAt" [name: 'refresh_tokens_expiresAt_idx']
+  }
+}
+
+Table registration_verifications {
+  "id" TEXT [pk, not null]
+  "channel" RegistrationVerificationChannel [not null]
+  "identifier" TEXT [not null]
+  "codeHash" TEXT [not null]
+  "attempts" INTEGER [not null, default: 0]
+  "expiresAt" TIMESTAMP(3) [not null]
+  "verifiedAt" TIMESTAMP(3)
+  "tokenHash" TEXT
+  "tokenExpiresAt" TIMESTAMP(3)
+  "consumedAt" TIMESTAMP(3)
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    "tokenHash" [unique, name: 'registration_verifications_tokenHash_key']
+    ("channel", "identifier", "createdAt") [name: 'registration_verifications_channel_identifier_createdAt_idx']
+    "expiresAt" [name: 'registration_verifications_expiresAt_idx']
+  }
+}
+
+Table services {
+  "id" TEXT [pk, not null]
+  "categoryId" TEXT [not null]
+  "name" TEXT [not null]
+  "description" TEXT
+  "isActive" BOOLEAN [not null, default: true]
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  indexes {
+    ("categoryId", "isActive") [name: 'services_categoryId_isActive_idx']
+    ("categoryId", "name") [unique, name: 'services_categoryId_name_key']
+  }
+}
+
+Table service_categories {
+  "id" TEXT [pk, not null]
+  "name" TEXT [not null]
+  "slug" TEXT [not null]
+  "description" TEXT
+  "isActive" BOOLEAN [not null, default: true]
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  indexes {
+    "name" [unique, name: 'service_categories_name_key']
+    "slug" [unique, name: 'service_categories_slug_key']
+  }
+}
+
+Table subscription_plans {
+  "id" TEXT [pk, not null]
+  "name" TEXT [not null]
+  "slug" TEXT [not null]
+  "description" TEXT
+  "status" SubscriptionPlanStatus [not null, default: 'DRAFT']
+  "priceInPaise" INTEGER [not null]
+  "offerPriceInPaise" INTEGER
+  "currency" TEXT [not null, default: 'INR']
+  "billingPeriod" SubscriptionBillingPeriod [not null, default: 'MONTHLY']
+  "durationDays" INTEGER [not null]
+  "trialDays" INTEGER [not null, default: 0]
+  "includedCredits" INTEGER [not null, default: 0]
+  "maxPublicServices" INTEGER
+  "maxJobPosts" INTEGER
+  "jobPortalAccess" BOOLEAN [not null, default: false]
+  "directLeadCreditPrice" INTEGER [not null]
+  "priorityWeight" INTEGER [not null, default: 0]
+  "displayOrder" INTEGER [not null, default: 0]
+  "isFeatured" BOOLEAN [not null, default: false]
+  "displayContent" JSONB [not null]
+  "rules" JSONB [not null, default: '{}']
+  "createdByAdminId" TEXT [not null]
+  "updatedByAdminId" TEXT
+  "activatedAt" TIMESTAMP(3)
+  "archivedAt" TIMESTAMP(3)
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  indexes {
+    "slug" [unique, name: 'subscription_plans_slug_key']
+    ("status", "displayOrder") [name: 'subscription_plans_status_displayOrder_idx']
+  }
+
+  checks {
+    `"priceInPaise" >= 0 AND ("offerPriceInPaise" IS NULL OR ("offerPriceInPaise" >= 0 AND "offerPriceInPaise" <= "priceInPaise")) AND "durationDays" > 0 AND "trialDays" >= 0 AND "includedCredits" >= 0 AND "directLeadCreditPrice" > 0 AND "priorityWeight" >= 0 AND ("maxPublicServices" IS NULL OR "maxPublicServices" > 0) AND ("maxJobPosts" IS NULL OR "maxJobPosts" > 0)` [name: 'subscription_plans_values_check']
+  }
+}
+
+Table subscription_plan_categories {
+  "planId" TEXT [not null]
+  "categoryId" TEXT [not null]
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    ("planId","categoryId") [pk]
+    "categoryId" [name: 'subscription_plan_categories_categoryId_idx']
+  }
+}
+
+Table vendor_subscriptions {
+  "id" TEXT [pk, not null]
+  "vendorUserId" TEXT [not null]
+  "planId" TEXT [not null]
+  "status" VendorSubscriptionStatus [not null, default: 'PENDING_PAYMENT']
+  "startsAt" TIMESTAMP(3)
+  "expiresAt" TIMESTAMP(3)
+  "cancelledAt" TIMESTAMP(3)
+  "cancellationReason" TEXT
+  "autoRenew" BOOLEAN [not null, default: false]
+  "planNameSnapshot" TEXT [not null]
+  "priceInPaiseSnapshot" INTEGER [not null]
+  "offerPriceInPaiseSnapshot" INTEGER
+  "currencySnapshot" TEXT [not null]
+  "includedCreditsSnapshot" INTEGER [not null, default: 0]
+  "maxPublicServicesSnapshot" INTEGER
+  "maxJobPostsSnapshot" INTEGER
+  "jobPortalAccessSnapshot" BOOLEAN [not null]
+  "directLeadCreditPriceSnapshot" INTEGER [not null]
+  "durationDaysSnapshot" INTEGER [not null]
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  indexes {
+    ("vendorUserId", "status", "expiresAt") [name: 'vendor_subscriptions_vendorUserId_status_expiresAt_idx']
+    ("planId", "status") [name: 'vendor_subscriptions_planId_status_idx']
+  }
+}
+
+Table vendor_subscription_categories {
+  "subscriptionId" TEXT [not null]
+  "categoryId" TEXT [not null]
+
+  indexes {
+    ("subscriptionId","categoryId") [pk]
+    "categoryId" [name: 'vendor_subscription_categories_categoryId_idx']
+  }
+}
+
+Table subscription_payments {
+  "id" TEXT [pk, not null]
+  "subscriptionId" TEXT [not null]
+  "status" SubscriptionPaymentStatus [not null, default: 'CREATED']
+  "provider" TEXT [not null, default: 'MANUAL']
+  "providerOrderId" TEXT
+  "providerPaymentId" TEXT
+  "amountInPaise" INTEGER [not null]
+  "currency" TEXT [not null, default: 'INR']
+  "paidAt" TIMESTAMP(3)
+  "failedAt" TIMESTAMP(3)
+  "refundedAt" TIMESTAMP(3)
+  "providerResponse" JSONB
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  indexes {
+    "providerOrderId" [unique, name: 'subscription_payments_providerOrderId_key']
+    "providerPaymentId" [unique, name: 'subscription_payments_providerPaymentId_key']
+    ("subscriptionId", "status") [name: 'subscription_payments_subscriptionId_status_idx']
+  }
+}
+
+Table vendor_service_listings {
+  "id" TEXT [pk, not null]
+  "vendorUserId" TEXT [not null]
+  "categoryId" TEXT [not null]
+  "serviceId" TEXT
+  "title" TEXT
+  "description" TEXT
+  "dynamicData" JSONB
+  "includes" JSONB
+  "chargesIncludeGst" BOOLEAN
+  "imageUrl" TEXT
+  "overview" TEXT
+  "process" TEXT
+  "priceInPaise" INTEGER
+  "currency" TEXT [default: 'INR']
+  "pricingDetails" TEXT
+  "termsAndConditions" TEXT
+  "reviewStatus" ServiceListingReviewStatus [not null, default: 'DRAFT']
+  "submittedAt" TIMESTAMP(3)
+  "reviewedAt" TIMESTAMP(3)
+  "reviewedByAdminId" TEXT
+  "rejectionReason" TEXT
+  "isPublished" BOOLEAN [not null, default: false]
+  "isVisible" BOOLEAN [not null, default: false]
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  indexes {
+    ("vendorUserId", "isPublished", "isVisible") [name: 'vendor_service_listings_vendorUserId_isPublished_isVisible_idx']
+    ("categoryId", "isPublished", "isVisible") [name: 'vendor_service_listings_categoryId_isPublished_isVisible_idx']
+    ("reviewStatus", "submittedAt") [name: 'vendor_service_listings_reviewStatus_submittedAt_idx']
+  }
+
+  checks {
+    `"priceInPaise" IS NULL OR "priceInPaise" >= 0` [name: 'vendor_service_listings_price_check']
+  }
+}
+
+Table users {
+  "id" TEXT [pk, not null]
+  "firstName" TEXT [not null]
+  "lastName" TEXT [not null]
+  "email" TEXT [not null]
+  "phone" TEXT
+  "password" TEXT
+  "googleId" TEXT
+  "avatarUrl" TEXT
+  "authProvider" AuthProvider [not null, default: 'LOCAL']
+  "role" UserRole [not null, default: 'CLIENT']
+  "isActive" BOOLEAN [not null, default: true]
+  "emailVerifiedAt" TIMESTAMP(3)
+  "phoneVerifiedAt" TIMESTAMP(3)
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  indexes {
+    "email" [unique, name: 'users_email_key']
+    "phone" [unique, name: 'users_phone_key']
+    "googleId" [unique, name: 'users_googleId_key']
+    "role" [name: 'users_role_idx']
+  }
+}
+
+Table vendor_kyc {
+  "vendorUserId" TEXT [pk, not null]
+  "companyName" TEXT [not null]
+  "businessName" TEXT
+  "companyType" CompanyType
+  "companySinceYears" INTEGER
+  "teamSize" INTEGER
+  "companyLogoUrl" TEXT
+  "country" TEXT [not null]
+  "officeAddress" TEXT [not null]
+  "officeCity" TEXT
+  "officeState" TEXT
+  "destinations" TEXT[]
+  "dailyLeadRequirement" INTEGER
+  "websiteUrl" TEXT
+  "facebookUrl" TEXT
+  "instagramUrl" TEXT
+  "referralSource" ReferralSource
+  "otherSource" TEXT
+  "marketplaceWorked" BOOLEAN [not null, default: false]
+  "agreedTerms" BOOLEAN [not null, default: false]
+  "declaredTrue" BOOLEAN [not null, default: false]
+  "submittedAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "reviewedAt" TIMESTAMP(3)
+  "reviewedByAdminId" TEXT
+  "rejectionReason" TEXT
+}
+
+Table vendor_kyc_documents {
+  "id" TEXT [pk, not null]
+  "vendorUserId" TEXT [not null]
+  "type" KycDocumentType [not null]
+  "documentNumber" TEXT
+  "documentUrl" TEXT
+  "isVerified" BOOLEAN [not null, default: false]
+  "verifiedAt" TIMESTAMP(3)
+  "verifiedByAdminId" TEXT
+  "notes" TEXT
+  "thirdPartyVerified" BOOLEAN [not null, default: false]
+  "thirdPartyProvider" TEXT
+  "thirdPartyVerifiedAt" TIMESTAMP(3)
+  "thirdPartyResponse" JSONB
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  indexes {
+    ("vendorUserId", "type") [unique, name: 'vendor_kyc_documents_vendorUserId_type_key']
+  }
+}
+
+Table vendor_kyc_service_categories {
+  "vendorUserId" TEXT [not null]
+  "categoryId" TEXT [not null]
+
+  indexes {
+    ("vendorUserId","categoryId") [pk]
+  }
+}
+
+Table vendor_category_offerings {
+  "vendorUserId" TEXT [not null]
+  "categoryId" TEXT [not null]
+  "isActive" BOOLEAN [not null, default: true]
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  indexes {
+    ("vendorUserId","categoryId") [pk]
+    ("categoryId", "isActive") [name: 'vendor_category_offerings_categoryId_isActive_idx']
+  }
+}
+
+Table vendor_service_offerings {
+  "vendorUserId" TEXT [not null]
+  "serviceId" TEXT [not null]
+  "isActive" BOOLEAN [not null, default: true]
+  "isPubliclyListed" BOOLEAN [not null, default: false]
+  "title" TEXT
+  "description" TEXT
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  indexes {
+    ("vendorUserId","serviceId") [pk]
+    ("serviceId", "isActive") [name: 'vendor_service_offerings_serviceId_isActive_idx']
+    ("vendorUserId", "isPubliclyListed", "isActive") [name: 'vendor_service_offerings_vendorUserId_isPubliclyListed_isAc_idx']
+  }
+}
+
+Table vendor_profiles {
+  "userId" TEXT [pk, not null]
+  "vendorType" VendorType [not null, default: 'CONSULTANCY']
+  "kycStatus" KycStatus [not null, default: 'PENDING']
+  "creditBalance" INTEGER [not null, default: 0]
+  "createdAt" TIMESTAMP(3) [not null, default: `CURRENT_TIMESTAMP`]
+  "updatedAt" TIMESTAMP(3) [not null]
+
+  indexes {
+    "kycStatus" [name: 'vendor_profiles_kycStatus_idx']
+    "vendorType" [name: 'vendor_profiles_vendorType_idx']
+  }
+}
+
+// Foreign keys
+Ref customer_profiles_userId_fkey: users."id" - customer_profiles."userId" [delete: cascade, update: cascade]
+Ref email_otps_userId_fkey: email_otps."userId" > users."id" [delete: cascade, update: cascade]
+Ref job_applications_jobListingId_fkey: job_applications."jobListingId" > job_listings."id" [delete: cascade, update: cascade]
+Ref job_applications_assignedVendorUserId_fkey: job_applications."assignedVendorUserId" > vendor_profiles."userId" [delete: set null, update: cascade]
+Ref job_listings_vendorUserId_fkey: job_listings."vendorUserId" > vendor_profiles."userId" [delete: set null, update: cascade]
+Ref job_listings_subscriptionId_fkey: job_listings."subscriptionId" > vendor_subscriptions."id" [delete: set null, update: cascade]
+Ref job_listings_reviewedByAdminId_fkey: job_listings."reviewedByAdminId" > users."id" [delete: set null, update: cascade]
+Ref leads_clientUserId_fkey: leads."clientUserId" > users."id" [delete: set null, update: cascade]
+Ref leads_reviewedByAdminId_fkey: leads."reviewedByAdminId" > users."id" [delete: set null, update: cascade]
+Ref leads_categoryId_fkey: leads."categoryId" > service_categories."id" [delete: restrict, update: cascade]
+Ref leads_serviceId_fkey: leads."serviceId" > services."id" [delete: restrict, update: cascade]
+Ref leads_directVendorUserId_fkey: leads."directVendorUserId" > vendor_profiles."userId" [delete: restrict, update: cascade]
+Ref leads_serviceListingId_fkey: leads."serviceListingId" > vendor_service_listings."id" [delete: restrict, update: cascade]
+Ref lead_purchases_leadId_fkey: lead_purchases."leadId" > leads."id" [delete: restrict, update: cascade]
+Ref lead_purchases_vendorUserId_fkey: lead_purchases."vendorUserId" > vendor_profiles."userId" [delete: restrict, update: cascade]
+Ref vendor_credit_transactions_vendorUserId_fkey: vendor_credit_transactions."vendorUserId" > vendor_profiles."userId" [delete: restrict, update: cascade]
+Ref vendor_credit_transactions_leadPurchaseId_fkey: lead_purchases."id" - vendor_credit_transactions."leadPurchaseId" [delete: restrict, update: cascade]
+Ref vendor_credit_transactions_subscriptionId_fkey: vendor_subscriptions."id" - vendor_credit_transactions."subscriptionId" [delete: restrict, update: cascade]
+Ref vendor_credit_transactions_creditPackPurchaseId_fkey: credit_pack_purchases."id" - vendor_credit_transactions."creditPackPurchaseId" [delete: restrict, update: cascade]
+Ref notifications_userId_fkey: notifications."userId" > users."id" [delete: cascade, update: cascade]
+Ref commerce_orders_buyerUserId_fkey: commerce_orders."buyerUserId" > users."id" [delete: restrict, update: cascade]
+Ref commerce_orders_subscriptionId_fkey: vendor_subscriptions."id" - commerce_orders."subscriptionId" [delete: restrict, update: cascade]
+Ref commerce_orders_creditPackPurchaseId_fkey: credit_pack_purchases."id" - commerce_orders."creditPackPurchaseId" [delete: restrict, update: cascade]
+Ref payment_attempts_orderId_fkey: payment_attempts."orderId" > commerce_orders."id" [delete: restrict, update: cascade]
+Ref credit_pack_purchases_vendorUserId_fkey: credit_pack_purchases."vendorUserId" > vendor_profiles."userId" [delete: restrict, update: cascade]
+Ref credit_pack_purchases_creditPackId_fkey: credit_pack_purchases."creditPackId" > credit_packs."id" [delete: restrict, update: cascade]
+Ref refresh_tokens_userId_fkey: refresh_tokens."userId" > users."id" [delete: cascade, update: cascade]
+Ref services_categoryId_fkey: services."categoryId" > service_categories."id" [delete: restrict, update: cascade]
+Ref subscription_plan_categories_planId_fkey: subscription_plan_categories."planId" > subscription_plans."id" [delete: cascade, update: cascade]
+Ref subscription_plan_categories_categoryId_fkey: subscription_plan_categories."categoryId" > service_categories."id" [delete: restrict, update: cascade]
+Ref vendor_subscriptions_vendorUserId_fkey: vendor_subscriptions."vendorUserId" > vendor_profiles."userId" [delete: restrict, update: cascade]
+Ref vendor_subscriptions_planId_fkey: vendor_subscriptions."planId" > subscription_plans."id" [delete: restrict, update: cascade]
+Ref vendor_subscription_categories_subscriptionId_fkey: vendor_subscription_categories."subscriptionId" > vendor_subscriptions."id" [delete: cascade, update: cascade]
+Ref vendor_subscription_categories_categoryId_fkey: vendor_subscription_categories."categoryId" > service_categories."id" [delete: restrict, update: cascade]
+Ref subscription_payments_subscriptionId_fkey: subscription_payments."subscriptionId" > vendor_subscriptions."id" [delete: restrict, update: cascade]
+Ref vendor_service_listings_vendorUserId_fkey: vendor_service_listings."vendorUserId" > vendor_profiles."userId" [delete: cascade, update: cascade]
+Ref vendor_service_listings_categoryId_fkey: vendor_service_listings."categoryId" > service_categories."id" [delete: restrict, update: cascade]
+Ref vendor_service_listings_serviceId_fkey: vendor_service_listings."serviceId" > services."id" [delete: restrict, update: cascade]
+Ref vendor_kyc_vendorUserId_fkey: vendor_profiles."userId" - vendor_kyc."vendorUserId" [delete: cascade, update: cascade]
+Ref vendor_kyc_documents_vendorUserId_fkey: vendor_kyc_documents."vendorUserId" > vendor_profiles."userId" [delete: cascade, update: cascade]
+Ref vendor_kyc_service_categories_vendorUserId_fkey: vendor_kyc_service_categories."vendorUserId" > vendor_kyc."vendorUserId" [delete: cascade, update: cascade]
+Ref vendor_kyc_service_categories_categoryId_fkey: vendor_kyc_service_categories."categoryId" > service_categories."id" [delete: restrict, update: cascade]
+Ref vendor_category_offerings_vendorUserId_fkey: vendor_category_offerings."vendorUserId" > vendor_profiles."userId" [delete: cascade, update: cascade]
+Ref vendor_category_offerings_categoryId_fkey: vendor_category_offerings."categoryId" > service_categories."id" [delete: restrict, update: cascade]
+Ref vendor_service_offerings_vendorUserId_fkey: vendor_service_offerings."vendorUserId" > vendor_profiles."userId" [delete: cascade, update: cascade]
+Ref vendor_service_offerings_serviceId_fkey: vendor_service_offerings."serviceId" > services."id" [delete: restrict, update: cascade]
+Ref vendor_profiles_userId_fkey: users."id" - vendor_profiles."userId" [delete: cascade, update: cascade]

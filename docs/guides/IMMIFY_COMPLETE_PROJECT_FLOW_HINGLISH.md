@@ -1305,8 +1305,8 @@ Production recommendations:
 Postman files:
 
 ```text
-docs/Immify-API.postman_collection.json
-docs/Immify-API-Local.postman_environment.json
+docs/postman/Immify-API.postman_collection.json
+docs/postman/Immify-API-Local.postman_environment.json
 ```
 
 Recommended end-to-end order:
